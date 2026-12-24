@@ -1,4 +1,4 @@
-# Miau Palavras Cruzadas (Android)
+# Miau Cruzadas (Android)
 Versão inicial **0.1.0**, código 1. Android 8/API26 ou superior. Pacote app.clarals.miaupalavrascruzadas. Jogo nativo Java, jogável offline, sem conta, anúncios, serviços persistentes ou permissões de rede. O armazenamento privado local contém apenas as respostas do usuário e a fase ativa; desinstalar/limpar dados elimina progresso, backup cloud desativado.
 
 ## Como jogar

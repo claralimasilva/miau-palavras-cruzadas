@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private TextView[][] cells;
     private TextView clue,status,progress,direction;
     private EditText input;
+    private ProgressBar boardProgress;
     private Crossword.Game game;
     private Crossword.Entry entry;
     private int row,col,cellSide;
@@ -89,7 +90,7 @@ public final class MainActivity extends Activity {
     private void save(){prefs.edit().putString("puzzle:"+game.puzzle.id,game.encode()).putString("active",game.puzzle.id).apply();}
     private void home(){
         game=null;entry=null;prefs.edit().remove("active").apply();layout();
-        header("Miau Palavras Cruzadas","Uma pausa gostosa para exercitar o vocabulário. Jogue sem internet e retome quando quiser.");
+        header("Miau Cruzadas","Uma pausa gostosa para exercitar o vocabulário. Jogue sem internet e retome quando quiser.");
         for(String level:new String[]{"Fácil","Médio","Difícil"}){
             LinearLayout p=panel();TextView title=label(level,21,accent,true);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);stack(p,title,0);
             for(Crossword.Puzzle puzzle:Crossword.PUZZLES)if(puzzle.level.equals(level)){
@@ -115,10 +116,10 @@ public final class MainActivity extends Activity {
         LinearLayout actions=panel();
         stack(actions,button("Voltar aos jogos",()->{hideKeyboard();home();},false),0);
         progress=label("",14,muted,false);stack(actions,progress,GAP);
-        android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        boardProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         // A finite, real progress counter. Filled does not mean correct.
-        bar.setMax(p.count);bar.setProgress(game.filled());bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-        bar.setId(12345);bar.setContentDescription("Casas preenchidas");stack(actions,bar,GAP);
+        boardProgress.setMax(p.count);boardProgress.setProgress(game.filled());boardProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+        boardProgress.setContentDescription("Casas preenchidas");stack(actions,boardProgress,GAP);
         stack(root,actions,GROUP);
         LinearLayout cl=panel();TextView h=label("Pista selecionada",18,ink,true);if(Build.VERSION.SDK_INT>=28)h.setAccessibilityHeading(true);stack(cl,h,0);
         direction=label("",14,accent,true);stack(cl,direction,GAP);
@@ -180,7 +181,7 @@ public final class MainActivity extends Activity {
         direction.setText(entry.label()+" · "+entry.length+" letras");
         clue.setText(entry.clue);
         progress.setText(game.complete()?"Concluído!":game.filled()+" de "+p.count+" casas preenchidas");
-        android.widget.ProgressBar bar=findViewById(12345);bar.setProgress(game.filled());
+        boardProgress.setProgress(game.filled());
     }
     private void select(int r,int c){
         List<Crossword.Entry> options=game.puzzle.at(r,c);

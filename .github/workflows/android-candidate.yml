@@ -59,6 +59,7 @@ jobs:
           grep -F "package: name='app.clarals.miaupalavrascruzadas' versionCode='1' versionName='0.1.0'" "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "sdkVersion:'26'" "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "targetSdkVersion:'34'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fx "application-label:'Miau Cruzadas'" "$RUNNER_TEMP/apk-badging.txt"
           python3 - "$apk" "$RUNNER_TEMP/apk-badging.txt" "$RUNNER_TEMP/apk-permissions.txt" <<'PY'
           import pathlib, re, sys, zipfile, hashlib
           apk, badging, perms = sys.argv[1:]
@@ -88,13 +89,13 @@ jobs:
           grep -E "^Pkg.Revision *= *35\\.0\\.0$" "$sdk/source.properties"
           test -s "$sdk/lib/apksigner.jar"
           mkdir -p candidate-artifact
-          cp "$apk" candidate-artifact/Miau-Palavras-Cruzadas-0.1.0-unsigned.apk
+          cp "$apk" candidate-artifact/Miau-Cruzadas-0.1.0-unsigned.apk
           cp "$sdk/lib/apksigner.jar" candidate-artifact/apksigner-35.0.0.jar
-          (cd candidate-artifact && sha256sum Miau-Palavras-Cruzadas-0.1.0-unsigned.apk apksigner-35.0.0.jar | tee SHA256SUMS)
+          (cd candidate-artifact && sha256sum Miau-Cruzadas-0.1.0-unsigned.apk apksigner-35.0.0.jar | tee SHA256SUMS)
           wc -c candidate-artifact/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: Miau-Palavras-Cruzadas-0.1.0-unsigned-and-official-signer
+          name: Miau-Cruzadas-0.1.0-unsigned-and-official-signer
           path: candidate-artifact/
           if-no-files-found: error
           retention-days: 1

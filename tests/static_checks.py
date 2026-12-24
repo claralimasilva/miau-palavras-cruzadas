@@ -10,10 +10,12 @@ app=manifest.find('application')
 android='{http://schemas.android.com/apk/res/android}'
 assert app.attrib[android+'allowBackup']=='false'
 assert app.attrib[android+'icon']=='@drawable/ic_launcher'
+assert app.attrib[android+'label']=='Miau Cruzadas'
 assert len(app.findall('activity'))==1 and not app.findall('service') and not app.findall('receiver')
 src=(main/'java/app/clarals/miaupalavrascruzadas/MainActivity.java').read_text()
-assert all(s in src for s in ('SharedPreferences','confirmReset','setImeHintLocales','pt-BR','TOUCH=48','GAP=8','GROUP=12','android:','Miau Palavras Cruzadas') if s!='android:')
+assert all(s in src for s in ('SharedPreferences','confirmReset','setImeHintLocales','pt-BR','TOUCH=48','GAP=8','GROUP=12','android:','Miau Cruzadas') if s!='android:')
 assert all(s not in src for s in ('WebView','HttpURLConnection','android.permission.INTERNET','TimerTask','WakeLock','setKeepScreenOn'))
+assert '12345' not in src and 'boardProgress.setProgress(game.filled())' in src
 assert src.count('setAccessibilityHeading(true)')==src.count('Build.VERSION.SDK_INT>=28')
 assert "Desenvolvido por: Clara Cavalcante" in src
 for f in main.rglob('*.xml'): ET.parse(f)
