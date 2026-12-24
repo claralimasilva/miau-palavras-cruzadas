@@ -1,0 +1,102 @@
+name: Build Android candidate (unsigned)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-candidate
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify source contract
+        run: |
+          python3 -B tests/static_checks.py
+          java app/src/main/java/app/clarals/miaupalavrascruzadas/Crossword.java
+      - name: Install only required official SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_HOME"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt" ]; then
+            sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
+      - name: Fetch verified Gradle distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --max-time 180 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle-8.13-bin.zip
+          echo '20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  gradle-8.13-bin.zip' | sha256sum --check
+          unzip -q gradle-8.13-bin.zip
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Lint and assemble unsigned APK
+        run: gradle --no-daemon --max-workers=2 :app:lintRelease :app:assembleRelease
+      - name: Verify APK package, SDK, manifest permissions, icon and digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/apk-permissions.txt"
+          grep -F "package: name='app.clarals.miaupalavrascruzadas' versionCode='1' versionName='0.1.0'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fx "sdkVersion:'26'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fx "targetSdkVersion:'34'" "$RUNNER_TEMP/apk-badging.txt"
+          python3 - "$apk" "$RUNNER_TEMP/apk-badging.txt" "$RUNNER_TEMP/apk-permissions.txt" <<'PY'
+          import pathlib, re, sys, zipfile, hashlib
+          apk, badging, perms = sys.argv[1:]
+          text = pathlib.Path(badging).read_text()
+          permission_names = re.findall(r"uses-permission[^:]*:\s*name='([^']+)'", pathlib.Path(perms).read_text())
+          assert not permission_names, permission_names
+          icon_paths = re.findall(r"^application-icon-\d+:'([^']+)'", text, re.MULTILINE)
+          assert icon_paths, 'launcher icon absent'
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              assert not any(n.startswith('META-INF/') and n.upper().endswith(('.RSA','.DSA','.EC','.SF')) for n in z.namelist())
+              for icon in set(icon_paths):
+                  data = z.read(icon)
+                  assert icon.endswith('.xml') and len(data)>100, icon
+              for font in ('Nunito.ttf','Quicksand.ttf','Nunito-OFL.txt','Quicksand-OFL.txt'):
+                  data=z.read('assets/fonts/'+font)
+                  assert data==pathlib.Path('app/src/main/assets/fonts/'+font).read_bytes(), font
+              assert 'classes.dex' in z.namelist()
+          print('Verified launcher icon, manifest permissions, ZIP integrity')
+          PY
+          if "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"; then
+            echo 'Expected unsigned artifact, but APK is signed.' >&2
+            exit 1
+          fi
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          "$sdk/zipalign" -c -P 16 4 "$apk"
+          grep -E "^Pkg.Revision *= *35\\.0\\.0$" "$sdk/source.properties"
+          test -s "$sdk/lib/apksigner.jar"
+          mkdir -p candidate-artifact
+          cp "$apk" candidate-artifact/Miau-Palavras-Cruzadas-0.1.0-unsigned.apk
+          cp "$sdk/lib/apksigner.jar" candidate-artifact/apksigner-35.0.0.jar
+          (cd candidate-artifact && sha256sum Miau-Palavras-Cruzadas-0.1.0-unsigned.apk apksigner-35.0.0.jar | tee SHA256SUMS)
+          wc -c candidate-artifact/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Miau-Palavras-Cruzadas-0.1.0-unsigned-and-official-signer
+          path: candidate-artifact/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
