@@ -1,3 +1,9 @@
+# 0.1.2
+
+- Pista compacta acima do tabuleiro, que se move para cima do teclado durante a digitação.
+- Setas para pista anterior e próxima sem fechar o teclado; rolagem para a casa inicial.
+- Removida a instrução repetida na pista.
+
 # 0.1.1
 
 - Digitação dentro das casas, com avanço e apagar pelo teclado.

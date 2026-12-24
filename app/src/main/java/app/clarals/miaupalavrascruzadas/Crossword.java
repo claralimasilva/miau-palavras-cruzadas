@@ -79,17 +79,26 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
     /** Connection-local composition state, shared by Android API adapters. */
     public static final class InputEdits {
         private String pending="", finishedOnce=null;
+        private boolean retired;
         public String compose(CharSequence text){
+            if(retired)return "";
             finishedOnce=null;pending=normalize(text.toString());return pending;
         }
         public String commit(CharSequence text){
+            if(retired)return "";
             String value=normalize(text.toString());
             boolean duplicate=finishedOnce!=null&&finishedOnce.equals(value);
             pending="";finishedOnce=null;return duplicate?"":value;
         }
         public String finish(){
+            if(retired)return "";
             if(pending.isEmpty())return "";
             String value=pending;pending="";finishedOnce=value;return value;
+        }
+        // Retire the previous editor before navigation. Preserve its pending
+        // composition exactly once; delayed callbacks cannot write elsewhere.
+        public String retireForNavigation(){
+            String value=finish();retired=true;return value;
         }
         public boolean cancel(){
             boolean wasComposing=!pending.isEmpty();pending="";finishedOnce=null;return wasComposing;
@@ -100,6 +109,16 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
     public static int cellDp(float fontScale){return Math.round(Math.max(48f,Math.min(144f,48f*fontScale)));}
     public static int clueDp(int availableHeightDp,float fontScale){
         return Math.max(48,Math.min(Math.round(112f*Math.max(1f,fontScale)),Math.max(48,availableHeightDp/3)));
+    }
+    // Number order, horizontal before vertical for a shared number; wrap.
+    public static Entry adjacentEntry(Puzzle puzzle,Entry current,int delta){
+        return puzzle.entries.get(Math.floorMod(puzzle.entries.indexOf(current)+delta,puzzle.entries.size()));
+    }
+    public static boolean legacyImeVisible(int full,int visible,int threshold){
+        return full-visible>=threshold;
+    }
+    public static boolean hideToolbarForIme(boolean ime,int heightDp){
+        return ime&&heightDp<220;
     }
     public static final class Game {
         public final Puzzle puzzle;
@@ -183,6 +202,16 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             check(hints.backspace(e,1)==1&&hints.get(e.r(1),e.c(1))=='.',"delete filled");
             check(hints.backspace(e,1)==0&&hints.get(e.r(0),e.c(0))=='.',"empty goes back");
             hints.reset();check(hints.points()==START_POINTS&&hints.filled()==0,"reset points and letters");
+            Game moving=new Game(p,null);
+            InputEdits oldEditor=new InputEdits();
+            oldEditor.compose("á");
+            String settled=oldEditor.retireForNavigation();
+            check(moving.put(e,0,settled)==1&&moving.get(e.row,e.col)=='A',"settle old clue before arrow");
+            Entry target=adjacentEntry(p,e,1);String beforeLate=moving.encode();
+            check(oldEditor.commit("á").isEmpty()&&oldEditor.commit("B").isEmpty()&&oldEditor.finish().isEmpty()&&oldEditor.compose("C").isEmpty(),"late callbacks retired");
+            check(moving.encode().equals(beforeLate),"late callbacks leave target untouched");
+            InputEdits newEditor=new InputEdits();
+            check(newEditor.commit("ç").equals("C")&&moving.put(target,0,"C")==1,"new editor accepts new key");
             Game direct=new Game(p,null);
             check(direct.put(e,0,"ç")==1&&direct.get(e.r(0),e.c(0))=='C',"direct key normalized and advances");
             check(direct.put(e,e.length-1,"á")==e.length-1&&direct.get(e.r(e.length-1),e.c(e.length-1))=='A',"last key stays in entry");
@@ -191,6 +220,13 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             System.out.println(p.title+" / "+p.level+": "+p.entries.size()+" clues, "+p.count+" cells OK");
         }
         check(levels.size()==3&&levels.values().stream().allMatch(n->n==3),"3 per level");
+        for(Puzzle p:PUZZLES){
+            Entry first=p.entries.get(0),last=p.entries.get(p.entries.size()-1);
+            check(adjacentEntry(p,first,-1)==last&&adjacentEntry(p,last,1)==first,"clue arrows wrap");
+            for(Entry e:p.entries)check(adjacentEntry(p,adjacentEntry(p,e,1),-1)==e,"clue arrows reversible");
+        }
+        check(legacyImeVisible(700,400,80)&&!legacyImeVisible(700,680,80),"legacy IME threshold");
+        check(hideToolbarForIme(true,180)&&!hideToolbarForIme(false,180)&&!hideToolbarForIme(true,300),"compact keyboard only");
         check(cellDp(1f)==48&&cellDp(2f)==96,"cell targets/text scale");
         check(clueDp(250,2f)==83&&250-48-83-24>=cellDp(1f),"keyboard viewport room");
         check(clueDp(180,1f)==60&&180-48-60-16>=48,"compact keyboard viewport");

@@ -18,7 +18,9 @@ public final class MainActivity extends Activity {
     private boolean dark,updatingCells,programmaticFocus;
     private int paper,card,ink,muted,accent,border,selected,word,block;
     private Typeface bodyFont,titleFont;
-    private LinearLayout root;
+    private LinearLayout root,gameToolbar,clueBar;
+    private boolean imeOpen;
+    private int normalGameHeight,lastGameHeight;
     private ScrollView screen,boardVertical,clueScroll;
     private HorizontalScrollView boardScroll;
     private CellInput[][] cells;
@@ -111,16 +113,16 @@ public final class MainActivity extends Activity {
         stack(root,credit,GROUP);
     }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.1.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.2.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
         game=loadGame(p);entry=p.entries.get(0);row=entry.row;col=entry.col;
         prefs.edit().putString("active",p.id).apply();
-        // No whole-screen scrolling in the game. The clue stays above a
-        // weighted, independently scrollable board when the IME resizes.
+        // The board owns scrolling; the clue bar changes position without
+        // removing the board or any editor from its parent.
         root=vertical();root.setBackgroundColor(paper);root.setPadding(dp(GAP),dp(GAP),dp(GAP),dp(GAP));setContentView(root);
-        LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout toolbar=new LinearLayout(this);gameToolbar=toolbar;toolbar.setGravity(Gravity.CENTER_VERTICAL);
         addIcon(toolbar,icon("‹","Voltar aos jogos",()->{hideKeyboard();home();}),false);
         gameTitle=label("",17,ink,true);gameTitle.setSingleLine(true);gameTitle.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,-2,1f);titleParams.leftMargin=dp(GAP);titleParams.rightMargin=dp(GAP);toolbar.addView(gameTitle,titleParams);
@@ -128,26 +130,105 @@ public final class MainActivity extends Activity {
         hintButton=icon("?","Dicas",this::chooseHint);addIcon(toolbar,hintButton,true);
         addIcon(toolbar,icon("⋮","Mais opções",this::moreOptions),true);
         stack(root,toolbar,0);
-        clueScroll=new ScrollView(this);clueScroll.setFillViewport(false);clueScroll.setBackground(shape(card,border,14));
-        LinearLayout cluePanel=vertical();cluePanel.setPadding(dp(12),dp(6),dp(12),dp(8));
-        direction=label("",14,accent,true);direction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        clue=label("",16,ink,false);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        stack(cluePanel,direction,0);stack(cluePanel,clue,2);
+        imeOpen=false;normalGameHeight=0;lastGameHeight=0;
+        clueBar=new LinearLayout(this);clueBar.setGravity(Gravity.CENTER_VERTICAL);
+        clueBar.setBackground(shape(card,border,14));clueBar.setPadding(dp(4),0,dp(4),0);
+        Button previous=icon("‹","Pista anterior",()->stepClue(-1));
+        Button next=icon("›","Próxima pista",()->stepClue(1));
+        // Arrow taps must not steal the currently active editor's focus.
+        previous.setFocusableInTouchMode(false);next.setFocusableInTouchMode(false);
+        addIcon(clueBar,previous,false);
+        clueScroll=new ClueViewport();clueScroll.setFillViewport(false);
+        LinearLayout cluePanel=vertical();cluePanel.setPadding(dp(4),dp(4),dp(4),dp(4));
+        direction=label("",13,accent,true);direction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        clue=label("",15,ink,false);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        stack(cluePanel,direction,0);stack(cluePanel,clue,0);
         clueScroll.addView(cluePanel,new ScrollView.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(Crossword.clueDp(getResources().getConfiguration().screenHeightDp,fontScale())));cp.topMargin=dp(GAP);root.addView(clueScroll,cp);
+        clueBar.addView(clueScroll,new LinearLayout.LayoutParams(0,-2,1f));
+        addIcon(clueBar,next,false);
+        stack(root,clueBar,GAP);
         buildBoard(p);
-        // Shrink the clue viewport on keyboard/landscape resize, keeping the
-        // actual text accessible through its own scroll area.
-        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
-            if(game==null||v!=root||b-t==ob-ot)return;
-            int h=Math.round((b-t)/getResources().getDisplayMetrics().density);
-            int desired=dp(Crossword.clueDp(h,fontScale()));
-            if(clueScroll.getLayoutParams().height!=desired){clueScroll.getLayoutParams().height=desired;clueScroll.requestLayout();}
-            scrollToCell();
+        final LinearLayout gameRoot=root;
+        ViewTreeObserver.OnGlobalLayoutListener observer=()->{
+            if(game==null||root!=gameRoot||gameRoot.getHeight()==0)return;
+            updateKeyboardLayout(gameRoot);
+        };
+        gameRoot.getViewTreeObserver().addOnGlobalLayoutListener(observer);
+        gameRoot.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View view){}
+            @Override public void onViewDetachedFromWindow(View view){
+                view.getViewTreeObserver().removeOnGlobalLayoutListener(observer);
+                view.removeOnAttachStateChangeListener(this);
+            }
         });
         root.setFocusableInTouchMode(true);root.requestFocus();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         refresh();scrollToCell();
+    }
+    private final class ClueViewport extends ScrollView {
+        private int maxHeight=dp(112);
+        ClueViewport(){super(MainActivity.this);}
+        boolean setMaxHeight(int height){
+            if(maxHeight==height)return false;
+            maxHeight=height;requestLayout();return true;
+        }
+        @Override protected void onMeasure(int width,int height){
+            int limit=MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED?maxHeight:
+                Math.min(maxHeight,MeasureSpec.getSize(height));
+            super.onMeasure(width,MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST));
+        }
+    }
+    private void updateKeyboardLayout(LinearLayout layout){
+        int h=layout.getHeight();
+        boolean shown;
+        if(Build.VERSION.SDK_INT>=30){
+            WindowInsets insets=layout.getRootWindowInsets();
+            if(insets==null)return;
+            shown=insets.isVisible(WindowInsets.Type.ime());
+        }else{
+            // Since adjustResize shrinks the actual content, keep the largest
+            // normal viewport of this Activity. Configuration is the fallback
+            // before the first unresized layout (e.g. restored process).
+            android.graphics.Rect visible=new android.graphics.Rect();
+            layout.getWindowVisibleDisplayFrame(visible);
+            int baseline=Math.max(normalGameHeight,dp(getResources().getConfiguration().screenHeightDp));
+            shown=Crossword.legacyImeVisible(baseline,Math.min(h,visible.height()),dp(80))
+                &&(imeOpen||getCurrentFocus() instanceof CellInput);
+        }
+        if(!shown)normalGameHeight=Math.max(normalGameHeight,h);
+        int heightDp=Math.round(h/getResources().getDisplayMetrics().density);
+        boolean compact=Crossword.hideToolbarForIme(shown,heightDp);
+        boolean changed=h!=lastGameHeight;
+        lastGameHeight=h;
+        if(gameToolbar.getVisibility()!=(compact?View.GONE:View.VISIBLE)){
+            gameToolbar.setVisibility(compact?View.GONE:View.VISIBLE);changed=true;
+        }
+        if(shown!=imeOpen){
+            imeOpen=shown;
+            // Move only the cue, not the board or its focused EditText.
+            // bringChildToFront preserves the parent's child instances.
+            root.bringChildToFront(shown?clueBar:boardVertical);changed=true;
+        }
+        if(((ClueViewport)clueScroll).setMaxHeight(dp(Crossword.clueDp(heightDp,fontScale()))))changed=true;
+        if(changed)scrollToCell();
+    }
+    private void stepClue(int delta){
+        if(game==null)return;
+        boolean editing=imeOpen||getCurrentFocus() instanceof CellInput;
+        CellInput previous=cells[row][col];
+        boolean wasComplete=game.complete();
+        // Finalize the old editor while its entry and coordinates still refer
+        // to the old clue. Do not advance/focus until the arrow selects its
+        // destination. A same-cell intersection gets a fresh connection.
+        boolean retired=previous.settleForClueChange();
+        entry=Crossword.adjacentEntry(game.puzzle,entry,delta);
+        row=entry.row;col=entry.col;refresh();
+        if(editing){
+            focusCell();
+            if(retired&&previous==cells[row][col])
+                ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).restartInput(previous);
+        }else scrollToCell();
+        checkComplete(wasComplete);
     }
     private void addIcon(LinearLayout rowLayout,Button b,boolean gap){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(TOUCH),dp(TOUCH));if(gap)p.leftMargin=dp(GAP);rowLayout.addView(b,p);
@@ -186,6 +267,7 @@ public final class MainActivity extends Activity {
         final int r,c;
         boolean focusedAtTouch;
         int connectionGeneration;
+        CellConnection currentConnection;
         CellInput(int r,int c){
             super(MainActivity.this);this.r=r;this.c=c;
             setSingleLine(true);setIncludeFontPadding(false);setGravity(Gravity.CENTER);
@@ -216,8 +298,23 @@ public final class MainActivity extends Activity {
             int generation=++connectionGeneration;
             // TextAttribute is an API-33 type. Only load the dedicated
             // subclass on API 33+, keeping the legacy API-26 path separate.
-            if(Build.VERSION.SDK_INT>=33)return new Api33Connection(base,generation);
-            return new CellConnection(base,generation);
+            if(Build.VERSION.SDK_INT>=33)currentConnection=new Api33Connection(base,generation);
+            else currentConnection=new CellConnection(base,generation);
+            return currentConnection;
+        }
+        boolean settleForClueChange(){
+            CellConnection previous=currentConnection;
+            if(previous==null||previous.closed||previous.generation!=connectionGeneration)return false;
+            String pending=previous.edits.retireForNavigation();
+            ++connectionGeneration;
+            currentConnection=null;
+            if(!pending.isEmpty()){
+                String before=game.encode();
+                int next=game.put(entry,game.index(entry,r,c),pending);
+                if(next<0)say("Digite apenas letras que caibam nesta palavra.");
+                else if(!before.equals(game.encode()))save();
+            }
+            return true;
         }
         private class CellConnection extends InputConnectionWrapper {
             private final Crossword.InputEdits edits=new Crossword.InputEdits();
@@ -258,7 +355,9 @@ public final class MainActivity extends Activity {
                 if(event.getKeyCode()==KeyEvent.KEYCODE_DEL&&event.getAction()==KeyEvent.ACTION_UP)return true;
                 return super.sendKeyEvent(event);
             }
-            @Override public void closeConnection(){closed=true;edits.cancel();super.closeConnection();}
+            @Override public void closeConnection(){
+                closed=true;edits.cancel();if(currentConnection==this)currentConnection=null;super.closeConnection();
+            }
         }
         @android.annotation.TargetApi(33)
         private final class Api33Connection extends CellConnection {
@@ -298,7 +397,7 @@ public final class MainActivity extends Activity {
                 cell.setSelected(sel);cell.setContentDescription("Linha "+(r+1)+", coluna "+(c+1)+(num==0?"":", pista "+num)+", "+(letter=='.'?"vazia":letter)+(sel?", selecionada":""));
             }
             direction.setText(entry.label()+" · "+entry.length+" letras · "+game.points()+" pts");
-            String clueText=entry.clue+"\nSem acentos; toque na casa para digitar.";
+            String clueText=entry.clue;
             if(!clue.getText().toString().equals(clueText)){clue.setText(clueText);clueScroll.scrollTo(0,0);}
             String title=game.complete()?"Concluído!":p.title+" "+game.filled()+"/"+p.count;gameTitle.setText(title);gameTitle.setContentDescription(p.title+", "+game.filled()+" de "+p.count+" casas");
             hintButton.setContentDescription("Dicas, "+game.points()+" pontos virtuais disponíveis");

@@ -17,7 +17,7 @@ assert all(s in src for s in ('SharedPreferences','confirmReset','setImeHintLoca
 assert all(s not in src for s in ('WebView','HttpURLConnection','android.permission.INTERNET','TimerTask','WakeLock','setKeepScreenOn'))
 assert '12345' not in src and 'class CellInput extends EditText' in src
 assert 'Inserir na grade' not in src and 'InputConnectionWrapper' in src
-assert 'Build.VERSION.SDK_INT>=33)return new Api33Connection' in src
+assert 'Build.VERSION.SDK_INT>=33)currentConnection=new Api33Connection' in src
 assert '@android.annotation.TargetApi(33)' in src
 for signature in ('commitText(CharSequence text,int newCursorPosition,TextAttribute attribute)','setComposingText(CharSequence text,int newCursorPosition,TextAttribute attribute)','setComposingRegion(int start,int end,TextAttribute attribute)'):
     assert signature in src
@@ -26,7 +26,7 @@ assert 'return super.commitText(text,newCursorPosition);' in src
 assert 'return super.setComposingText(text,newCursorPosition);' in src
 
 assert 'frame.addView(cell,new FrameLayout.LayoutParams(-1,-1))' in src
-assert 'boardVertical,bp' in src and 'addOnLayoutChangeListener' in src
+assert 'boardVertical,bp' in src and 'addOnGlobalLayoutListener' in src
 assert 'putInt("points:"+game.puzzle.id' in src
 assert 'revealLetter' in src and 'revealWord' in src and 'confirmHint' in src
 assert src.count('setAccessibilityHeading(true)')==src.count('Build.VERSION.SDK_INT>=28')
@@ -37,8 +37,17 @@ for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()
     actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
     assert actual==sha,(name,actual)
-assert 'versionName \'0.1.1\'' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.1.2\'' in (root/'app/build.gradle').read_text()
 assert 'minSdk 26' in (root/'app/build.gradle').read_text()
-assert 'versionCode 2' in (root/'app/build.gradle').read_text()
+assert 'versionCode 3' in (root/'app/build.gradle').read_text()
 print('Static checks: manifest permissions, local data, no background/web, accessibility gates, XML, SDK typography hashes, identity OK.')
 
+
+assert 'root.bringChildToFront(shown?clueBar:boardVertical)' in src
+assert 'insets.isVisible(WindowInsets.Type.ime())' in src and 'Build.VERSION.SDK_INT>=30' in src
+assert 'stepClue(-1)' in src and 'stepClue(1)' in src and 'if(editing){' in src
+assert 'Sem acentos; toque na casa para digitar.' not in src
+assert src.index('previous.settleForClueChange()')<src.index('entry=Crossword.adjacentEntry')
+assert 'previous.edits.retireForNavigation()' in src and '++connectionGeneration' in src
+assert 'restartInput(previous)' in src and 'retired&&previous==cells[row][col]' in src
+assert 'if(currentConnection==this)currentConnection=null' in src
