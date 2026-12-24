@@ -32,6 +32,19 @@ assert 'revealLetter' in src and 'revealWord' in src and 'confirmHint' in src
 assert src.count('setAccessibilityHeading(true)')==src.count('Build.VERSION.SDK_INT>=28')
 assert "Desenvolvido por: Clara Cavalcante" in src
 for f in main.rglob('*.xml'): ET.parse(f)
+launcher=ET.parse(main/'res/drawable-anydpi-v26/ic_launcher.xml').getroot()
+assert launcher.tag=='adaptive-icon'
+assert launcher.find('background').attrib[android+'drawable']=='@color/launcher_background'
+assert launcher.find('foreground').attrib[android+'drawable']=='@drawable/ic_launcher_art'
+import struct
+for name,digest in {
+    'ic_launcher.png':'549423b71e134dfc538f9ab28b250eb50a27bbdaef39e106e3e3260b2af1ef08',
+    'ic_launcher_art.png':'3351e5cecaa2722b0c9bda821e49c5c2348a78b83c529086d8ba2abfc849eadc',
+}.items():
+    png=(main/'res/drawable-nodpi'/name).read_bytes()
+    assert png.startswith(b'\x89PNG\r\n\x1a\n') and struct.unpack('>II',png[16:24])==(432,432)
+    assert hashlib.sha256(png).hexdigest()==digest
+assert not (main/'res/drawable/ic_launcher.xml').exists()
 fonts={'Nunito.ttf':'35c9ccde80bd7e3d202db03a9c1e949250a05b1c','Quicksand.ttf':'03482442e553ad861f9aa370b0a257483b137f2c','Nunito-OFL.txt':'4950a581beaa98348962ef525d7857166fa32dbd','Quicksand-OFL.txt':'c94d5ac363c3a64d8daeb850c33dfe58887ddfa4'}
 for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()

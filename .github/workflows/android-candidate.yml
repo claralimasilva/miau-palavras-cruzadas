@@ -60,8 +60,10 @@ jobs:
           grep -Fx "sdkVersion:'26'" "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "targetSdkVersion:'34'" "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "application-label:'Miau Cruzadas'" "$RUNNER_TEMP/apk-badging.txt"
+          "$aapt" dump resources "$apk" > "$RUNNER_TEMP/apk-resources.txt"
+          grep -F 'drawable/ic_launcher_art' "$RUNNER_TEMP/apk-resources.txt"
           python3 - "$apk" "$RUNNER_TEMP/apk-badging.txt" "$RUNNER_TEMP/apk-permissions.txt" <<'PY'
-          import pathlib, re, sys, zipfile, hashlib
+          import pathlib, re, sys, zipfile, hashlib, struct, subprocess, os
           apk, badging, perms = sys.argv[1:]
           text = pathlib.Path(badging).read_text()
           permission_names = re.findall(r"uses-permission[^:]*:\s*name='([^']+)'", pathlib.Path(perms).read_text())
@@ -71,9 +73,21 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               assert z.testzip() is None
               assert not any(n.startswith('META-INF/') and n.upper().endswith(('.RSA','.DSA','.EC','.SF')) for n in z.namelist())
+              aapt=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0/aapt'
+              adaptive=False
               for icon in set(icon_paths):
-                  data = z.read(icon)
-                  assert icon.endswith('.xml') and len(data)>100, icon
+                  data=z.read(icon)
+                  assert len(data)>100, icon
+                  if icon.endswith('.xml'):
+                      xml=subprocess.check_output([str(aapt),'dump','xmltree',apk,icon],text=True)
+                      adaptive |= 'E: adaptive-icon' in xml
+                  else:
+                      assert data.startswith(b'\x89PNG\r\n\x1a\n'), icon
+              assert adaptive, 'Android 8+ adaptive launcher icon absent'
+              assert any(data.startswith(b'\x89PNG\r\n\x1a\n') and len(data)>24
+                         and struct.unpack('>II',data[16:24])==(432,432)
+                         for name in z.namelist() if name.endswith('.png')
+                         for data in [z.read(name)]), '432px launcher artwork absent'
               for font in ('Nunito.ttf','Quicksand.ttf','Nunito-OFL.txt','Quicksand-OFL.txt'):
                   data=z.read('assets/fonts/'+font)
                   assert data==pathlib.Path('app/src/main/assets/fonts/'+font).read_bytes(), font
