@@ -1,3 +1,10 @@
+# 0.1.5
+
+- Nove novas fases de conhecimentos gerais: 18 tabuleiros e 142 pistas originais no total.
+- Opção nos Ajustes para pular letras já preenchidas nos cruzamentos, desativada por padrão; qualquer casa continua editável.
+- Saldo de dicas compartilhado, começando em zero: +1 por palavra correta sem dica (uma vez), revelar letra custa 3 e palavra custa 6. Reiniciar não devolve pontos. Mantém letras das versões anteriores, sem transferir saldos artificiais por fase nem premiar respostas antigas.
+- Ao resolver o tabuleiro, onda diagonal de estrelinhas e bolha de parabéns; respeita movimento reduzido e não bloqueia a navegação.
+
 # 0.1.4
 
 - Tabuleiro inteiro na largura da tela, com casas quadradas e rolagem apenas vertical quando o teclado ou a quantidade de casas reduz o espaço disponível.

@@ -71,7 +71,16 @@ new Puzzle("5","Viagem","Médio",new String[]{"BAGAGEM##","######A##","####M#L##
 new Puzzle("6","Cinema","Médio",new String[]{"D###F####","ROTEIRO##","A###G####","M###U###T","A#DIRETOR","#T##I###I","#E##N###L","PLANO###H","#A###CENA"},new String[][]{{"FIGURINO","Conjunto de roupas usadas por personagens"},{"PLANO","Trecho filmado sem corte"},{"ROTEIRO","Texto que orienta as cenas de um filme"},{"DIRETOR","Responsável pela direção artística de um filme"},{"TELA","Superfície em que se projeta uma imagem"},{"TRILHA","Conjunto de músicas que acompanha um filme"},{"CENA","Unidade dramática de uma narrativa audiovisual"},{"DRAMA","Gênero centrado em conflitos humanos"}}),
 new Puzzle("7","Ciências","Difícil",new String[]{"######R###G","#MEIOSE###E","C#####FOTON","A#####R###O","T#M###A#V#T","A#INERCIA#I","L#T###A#C#P","ISOTOPO#U#O","S#S#####O##","E#E#####L##","#####OSMOSE"},new String[][]{{"INERCIA","Propriedade de resistir a mudanças no movimento"},{"MITOSE","Divisão celular que gera duas células geneticamente equivalentes"},{"REFRACAO","Mudança na direção de uma onda ao mudar de meio"},{"ISOTOPO","Átomo com mesmo número de prótons e diferente número de nêutrons"},{"VACUOLO","Compartimento celular delimitado por membrana"},{"MEIOSE","Divisão celular que reduz à metade o número de cromossomos"},{"CATALISE","Aumento de velocidade de reação por meio de um catalisador"},{"FOTON","Quantum da radiação eletromagnética"},{"GENOTIPO","Constituição genética de um organismo"},{"OSMOSE","Passagem de solvente por membrana semipermeável"}}),
 new Puzzle("8","Linguagem","Difícil",new String[]{"D##ANAFORA#","I#####O###P","P#METONIMIA","T#####E###R","O##H##M###A","N#SINTAXE#D","G##A####L#O","OXITONA#I#X","###O####P#O","########S##","##VERBETE##"},new String[][]{{"SINTAXE","Estudo das relações entre palavras na oração"},{"HIATO","Encontro de vogais em sílabas diferentes"},{"OXITONA","Palavra cuja última sílaba é tônica"},{"ELIPSE","Omissão de termo recuperável pelo contexto"},{"DIPTONGO","Encontro de vogal e semivogal numa mesma sílaba"},{"VERBETE","Unidade de entrada de um dicionário"},{"FONEMA","Unidade sonora capaz de distinguir significados"},{"ANAFORA","Repetição de palavra no início de segmentos sucessivos"},{"METONIMIA","Figura em que um termo substitui outro por proximidade de sentido"},{"PARADOXO","Enunciado que parece contraditório, mas pode revelar sentido"}}),
-new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","##MERIDIANO","#####S#G##R","#ISTMO#A##O","#####B####G","#PLANALTO#E","#####R####N","#ESTUARIO#E","##########S","###LATITUDE"},new String[][]{{"ISOBARA","Linha que une pontos de igual pressão atmosférica"},{"ESTUARIO","Trecho terminal de rio onde água doce e salgada se misturam"},{"ISTMO","Faixa estreita de terra que une porções maiores"},{"MERIDIANO","Semicírculo imaginário que liga os polos terrestres"},{"PLANALTO","Forma de relevo na qual a erosão tende a predominar"},{"OROGENESE","Processo geológico de formação de cadeias de montanhas"},{"LATITUDE","Distância angular que se mede a partir do Equador"},{"TAIGA","Bioma boreal dominado por florestas de coníferas"},{"DELTA","Depósito sedimentar em leque ou ramificado na foz de rio"}})
+new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","##MERIDIANO","#####S#G##R","#ISTMO#A##O","#####B####G","#PLANALTO#E","#####R####N","#ESTUARIO#E","##########S","###LATITUDE"},new String[][]{{"ISOBARA","Linha que une pontos de igual pressão atmosférica"},{"ESTUARIO","Trecho terminal de rio onde água doce e salgada se misturam"},{"ISTMO","Faixa estreita de terra que une porções maiores"},{"MERIDIANO","Semicírculo imaginário que liga os polos terrestres"},{"PLANALTO","Forma de relevo na qual a erosão tende a predominar"},{"OROGENESE","Processo geológico de formação de cadeias de montanhas"},{"LATITUDE","Distância angular que se mede a partir do Equador"},{"TAIGA","Bioma boreal dominado por florestas de coníferas"},{"DELTA","Depósito sedimentar em leque ou ramificado na foz de rio"}}),
+new Puzzle("10","Conhecimentos gerais 1","Fácil",new String[]{"OVO####","##S####","##S#G##","#NOTA##","#E##T##","#V#GOL#","#E#####"},new String[][]{{"NOTA","Som musical de altura definida, representado por um símbolo na partitura"},{"GATO","Mamífero doméstico que costuma miar"},{"OSSO","Estrutura rígida que compõe o esqueleto"},{"OVO","Alimento de origem animal com clara e gema envolvidas por casca"},{"GOL","Ponto marcado quando a bola cruza inteiramente a linha da meta entre as traves no futebol"},{"NEVE","Precipitação em cristais de gelo"}}),
+new Puzzle("11","Conhecimentos gerais 2","Fácil",new String[]{"###D###","#CHAVE#","###N##P","MUSCULO","#V#A##N","#A####T","##PEIXE"},new String[][]{{"MUSCULO","Tecido que se contrai para gerar movimento"},{"DANCA","Arte de mover o corpo ao ritmo da música"},{"UVA","Fruta cultivada em cachos, usada para fazer vinho"},{"CHAVE","Objeto que abre uma fechadura"},{"PONTE","Estrutura que permite atravessar rios ou vãos"},{"PEIXE","Nome comum dos vertebrados aquáticos que, em geral, respiram por brânquias"}}),
+new Puzzle("12","Conhecimentos gerais 3","Fácil",new String[]{"#HOQUEI","###U###","#N#E##S","#U#ILHA","#V#J##P","RELOGIO","#M#####"},new String[][]{{"QUEIJO","Alimento obtido da coagulação do leite"},{"RELOGIO","Objeto usado para consultar as horas"},{"ILHA","Porção de terra cercada de água"},{"NUVEM","Conjunto visível de gotículas ou cristais na atmosfera"},{"SAPO","Anfíbio conhecido pelo coaxar"},{"HOQUEI","Esporte de equipes disputado com tacos e disco, no gelo"}}),
+new Puzzle("13","Conhecimentos gerais 4","Médio",new String[]{"BAMBU####","I####M#V#","O#T#OASIS","G#O##R#N#","R#RETINA#","A#N##P#G#","FRESCO#R#","I#I##S#E#","A#O##A###"},new String[][]{{"RETINA","Camada do olho que contém cones e bastonetes"},{"VINAGRE","Líquido ácido obtido por fermentação acética"},{"OASIS","Local fértil com água em região desértica"},{"TORNEIO","Competição organizada em uma sequência de disputas"},{"MARIPOSA","Inseto lepidóptero que frequentemente tem hábitos noturnos"},{"FRESCO","Pintura feita sobre reboco ainda úmido"},{"BIOGRAFIA","Relato da vida de uma pessoa escrito por outra"},{"BAMBU","Planta de colmo oco e crescimento rápido, da família das gramíneas"}}),
+new Puzzle("14","Conhecimentos gerais 5","Médio",new String[]{"####CORAL","###F###C#","##CANELA#","###B###F#","ESCULTURA","#A#L###A#","#QUARTZO#","#U#######","REPUBLICA"},new String[][]{{"ESCULTURA","Arte de modelar ou talhar formas tridimensionais"},{"FABULA","Narrativa breve que costuma apresentar uma lição moral e animais personificados"},{"CANELA","Especiaria extraída da casca interna de árvores do gênero Cinnamomum"},{"QUARTZO","Mineral de dióxido de silício"},{"ACAFRAO","Especiaria obtida dos estigmas da flor Crocus sativus"},{"SAQUE","Ação que inicia uma jogada no vôlei"},{"REPUBLICA","Forma de governo em que o cargo de chefe de Estado não decorre de sucessão hereditária"},{"CORAL","Grupo de pessoas que cantam em conjunto"}}),
+new Puzzle("15","Conhecimentos gerais 6","Médio",new String[]{"#M####V#P","#U##P#I#L","#MARATONA","#I##R#L#C","PANDA#I#E","####L#N#N","#SONETO#T","####L###A","FARAO####"},new String[][]{{"PARALELO","Círculo imaginário da Terra paralelo ao Equador"},{"MARATONA","Corrida de rua de 42,195 quilômetros"},{"SONETO","Poema de catorze versos"},{"MUMIA","Corpo preservado por técnicas de conservação ou condições naturais"},{"PANDA","Urso preto e branco cuja dieta é principalmente de bambu"},{"VIOLINO","Instrumento de quatro cordas tocado com arco"},{"PLACENTA","Órgão temporário que permite trocas entre gestante e feto"},{"FARAO","Título dos soberanos do Egito antigo"}}),
+new Puzzle("16","Conhecimentos gerais 7","Difícil",new String[]{"###TUNDRA##","#####A#####","###S#D#N##A","###APOGEU#R","###T###U##P","#XEROFITA#E","###A###R##G","#L#P#HAICAI","#I#I###N##O","DECATHLON##","#D#########"},new String[][]{{"XEROFITA","Planta adaptada a ambientes secos"},{"NEUTRINO","Partícula elementar sem carga elétrica que interage muito fracamente com a matéria"},{"SATRAPIA","Província governada por um sátrapa na antiga Pérsia"},{"APOGEU","Ponto em que um satélite em órbita terrestre está mais distante da Terra"},{"DECATHLON","Nome em inglês do decatlo, prova de atletismo de dez modalidades"},{"HAICAI","Forma poética japonesa tradicionalmente breve, de três segmentos"},{"ARPEGIO","Execução sucessiva das notas de um acorde"},{"LIED","Canção erudita alemã, geralmente para voz e piano"},{"NADO","Técnica de deslocamento do corpo na água"},{"TUNDRA","Bioma de altas latitudes sem árvores, marcado pelo frio e solo frequentemente congelado"}}),
+new Puzzle("17","Conhecimentos gerais 8","Difícil",new String[]{"##BIVALVE#P","########Q#E","M#####K#U#L","U####PAPIRO","C###E#R#N#T","I#HIPISMO#A","L###I#T#C##","A###T###I##","G##NEBULOSA","E###T######","METRONOMO##"},new String[][]{{"HIPISMO","Conjunto de modalidades esportivas praticadas a cavalo"},{"EPITETO","Qualificativo usado para caracterizar pessoa ou coisa"},{"NEBULOSA","Nuvem interestelar de gás e poeira"},{"METRONOMO","Aparelho que marca o andamento musical em batidas regulares"},{"EQUINOCIO","Momento em que o Sol cruza o equador celeste"},{"BIVALVE","Molusco cuja concha se divide em duas valvas"},{"KARST","Grafia internacional de carste, relevo de rochas solúveis com cavernas e dolinas"},{"PAPIRO","Suporte de escrita obtido da haste de uma planta do Nilo"},{"MUCILAGEM","Substância viscosa produzida por algumas plantas"},{"PELOTA","Primeira palavra do nome do esporte basco de bola e frontão"}}),
+new Puzzle("18","Conhecimentos gerais 9","Difícil",new String[]{"E##PENTATLO","L######L###","I####S#V###","P#P##U#E###","T#EPISTOLA#","I#R##E#L#L#","CNIDARIO#U#","A#E##A###V#","##L##N###I#","#SINCOPA#A#","##O######O#"},new String[][]{{"SUSERANO","Senhor feudal que concedia um feudo a um vassalo"},{"CNIDARIO","Animal como água-viva, coral ou anêmona-do-mar"},{"PERIELIO","Ponto da órbita de um corpo em que ele está mais próximo do Sol"},{"SINCOPA","Deslocamento da acentuação musical para parte habitualmente fraca do tempo"},{"EPISTOLA","Carta em gênero literário ou doutrinário"},{"ALVEOLO","Pequena estrutura pulmonar em que ocorrem trocas gasosas"},{"ALUVIAO","Depósito de sedimentos transportados pela água corrente"},{"PENTATLO","Prova esportiva composta por cinco modalidades ou disciplinas"},{"ELIPTICA","Diz-se da órbita em forma de oval com dois focos"}})
     ));
     public static String normalize(String input){
         return Normalizer.normalize(input,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toUpperCase(Locale.ROOT).replaceAll("[^A-Z]","");
@@ -104,7 +113,35 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             boolean wasComposing=!pending.isEmpty();pending="";finishedOnce=null;return wasComposing;
         }
     }
-    public static final int START_POINTS=10, LETTER_COST=1, WORD_COST=3;
+    public static final int START_POINTS=0, LETTER_COST=3, WORD_COST=6;
+    /** Shared, persistent virtual wallet; keys remain stable for immutable puzzle grids. */
+    public static final class Economy {
+        private int balance;
+        private final Set<String> claimed,tainted;
+        public Economy(){this(0,Collections.emptySet(),Collections.emptySet());}
+        public Economy(int balance,Collection<String> claimed,Collection<String> tainted){
+            this.balance=Math.max(0,balance);
+            this.claimed=new HashSet<>(claimed);this.tainted=new HashSet<>(tainted);
+        }
+        public int balance(){return balance;}
+        public Set<String> claimedKeys(){return new HashSet<>(claimed);}
+        public Set<String> taintedKeys(){return new HashSet<>(tainted);}
+        private static String key(Puzzle p,Entry e){return p.id+":"+e.row+":"+e.col+":"+(e.down?"V":"H");}
+        private void award(Puzzle p,Entry e){String key=key(p,e);if(claimed.add(key)&&!tainted.contains(key))balance++;}
+        private void taint(Puzzle p,Entry e){tainted.add(key(p,e));}
+        private boolean spend(int cost){if(balance<cost)return false;balance-=cost;return true;}
+        public void migrateLegacy(Puzzle p,String encoded,Integer legacyPoints){
+            Game old=new Game(p,encoded,this);
+            for(Entry e:p.entries){
+                if(old.correct(e)){claimed.add(key(p,e));continue;}
+                if(legacyPoints!=null&&legacyPoints<10){
+                    for(int i=0;i<e.length;i++)if(old.get(e.r(i),e.c(i))!='.'){
+                        taint(p,e);break;
+                    }
+                }
+            }
+        }
+    }
     // Preferred readable size, constrained by the board viewport below.
     public static int cellDp(float fontScale){return Math.round(Math.max(48f,Math.min(144f,48f*fontScale)));}
     // Pixel geometry: n square cells, one gutter after each cell and
@@ -132,10 +169,10 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
     public static final class Game {
         public final Puzzle puzzle;
         private final char[] cells;
-        private int points;
-        public Game(Puzzle puzzle,String encoded){this(puzzle,encoded,START_POINTS);}
-        public Game(Puzzle puzzle,String encoded,int points){
-            this.points=Math.max(0,Math.min(START_POINTS,points));
+        private final Economy economy;
+        public Game(Puzzle puzzle,String encoded){this(puzzle,encoded,new Economy());}
+        public Game(Puzzle puzzle,String encoded,Economy economy){
+            this.economy=Objects.requireNonNull(economy);
             this.puzzle=puzzle; cells=new char[puzzle.size*puzzle.size];Arrays.fill(cells,'.');
             if(encoded!=null&&encoded.length()==cells.length&&encoded.matches("[A-Z.]+"))
                 for(int r=0;r<puzzle.size;r++) for(int c=0;c<puzzle.size;c++) if(puzzle.open(r,c)) cells[r*puzzle.size+c]=encoded.charAt(r*puzzle.size+c);
@@ -146,35 +183,121 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
         public int errors(){int n=0;for(int r=0;r<puzzle.size;r++)for(int c=0;c<puzzle.size;c++)if(puzzle.open(r,c)&&get(r,c)!='.'&&get(r,c)!=puzzle.solution[r].charAt(c))n++;return n;}
         public boolean complete(){return filled()==puzzle.count&&errors()==0;}
         public int index(Entry e,int r,int c){return e.down?r-e.row:c-e.col;}
-        public int put(Entry e,int index,String input){
-            String value=normalize(input);if(index<0||index>=e.length||value.isEmpty()||value.length()>e.length-index)return -1;
-            for(int i=0;i<value.length();i++)cells[e.r(index+i)*puzzle.size+e.c(index+i)]=value.charAt(i);
-            return Math.min(index+value.length(),e.length-1);
+        private boolean correct(Entry e){for(int i=0;i<e.length;i++)if(get(e.r(i),e.c(i))!=e.answer.charAt(i))return false;return true;}
+        private boolean filledCrossing(Entry e,int index){
+            int r=e.r(index),c=e.c(index);
+            return get(r,c)!='.'&&puzzle.at(r,c).size()>1;
+        }
+        private int nextInputIndex(Entry e,int index,boolean skip){
+            while(skip&&index<e.length&&filledCrossing(e,index))index++;
+            return index;
+        }
+        public int firstInputIndex(Entry e,boolean skip){
+            int first=nextInputIndex(e,0,skip);
+            return first<e.length?first:0;
+        }
+        public int put(Entry e,int index,String input){return put(e,index,input,false);}
+        public int put(Entry e,int index,String input,boolean skip){
+            String value=normalize(input);
+            if(!puzzle.entries.contains(e)||index<0||index>=e.length||value.isEmpty()||value.length()>e.length-index)return -1;
+            // Plan first: a pasted string that does not fit must not partially write.
+            int[] targets=new int[value.length()];int cursor=index;
+            for(int i=0;i<value.length();i++){
+                if(cursor>=e.length)return -1;
+                targets[i]=cursor;
+                cursor=nextInputIndex(e,cursor+1,skip);
+            }
+            Set<Entry> affected=new HashSet<>();
+            for(int i=0;i<value.length();i++){
+                int r=e.r(targets[i]),c=e.c(targets[i]);char letter=value.charAt(i);
+                if(get(r,c)!=letter){cells[r*puzzle.size+c]=letter;affected.addAll(puzzle.at(r,c));}
+            }
+            for(Entry changed:affected)if(correct(changed))economy.award(puzzle,changed);
+            return cursor<e.length?cursor:targets[targets.length-1];
         }
         public void clear(int r,int c){if(puzzle.open(r,c))cells[r*puzzle.size+c]='.';}
-        public int backspace(Entry e,int index){
-            if(index<0||index>=e.length)return -1;
-            if(get(e.r(index),e.c(index))=='.'&&index>0)index--;
+        public int backspace(Entry e,int index){return backspace(e,index,false);}
+        public int backspace(Entry e,int index,boolean skip){
+            if(!puzzle.entries.contains(e)||index<0||index>=e.length)return -1;
+            if(get(e.r(index),e.c(index))=='.'&&index>0){
+                int previous=index-1;
+                while(skip&&previous>=0&&filledCrossing(e,previous))previous--;
+                if(previous<0)return index;
+                index=previous;
+            }
             clear(e.r(index),e.c(index));return index;
         }
-        public int points(){return points;}
+        public int points(){return economy.balance();}
+        private void revealCell(int r,int c,char letter){
+            if(get(r,c)==letter)return;
+            for(Entry affected:puzzle.at(r,c))economy.taint(puzzle,affected);
+            cells[r*puzzle.size+c]=letter;
+        }
         public boolean revealLetter(int r,int c){
-            if(!puzzle.open(r,c)||points<LETTER_COST||get(r,c)==puzzle.solution[r].charAt(c))return false;
-            cells[r*puzzle.size+c]=puzzle.solution[r].charAt(c);points-=LETTER_COST;return true;
+            if(!puzzle.open(r,c)||get(r,c)==puzzle.solution[r].charAt(c)||!economy.spend(LETTER_COST))return false;
+            revealCell(r,c,puzzle.solution[r].charAt(c));return true;
         }
         public boolean revealWord(Entry e){
-            if(!puzzle.entries.contains(e)||points<WORD_COST)return false;
-            boolean differs=false;
-            for(int i=0;i<e.length;i++)if(get(e.r(i),e.c(i))!=e.answer.charAt(i))differs=true;
-            if(!differs)return false;
-            put(e,0,e.answer);points-=WORD_COST;return true;
+            if(!puzzle.entries.contains(e)||correct(e)||!economy.spend(WORD_COST))return false;
+            for(int i=0;i<e.length;i++)revealCell(e.r(i),e.c(i),e.answer.charAt(i));
+            return true;
         }
-        public void reset(){Arrays.fill(cells,'.');points=START_POINTS;}
+        public void reset(){Arrays.fill(cells,'.');}
+    }
+    private static void checkEconomy(){
+        Puzzle p=PUZZLES.get(0),q=PUZZLES.get(1);
+        Entry a=p.entries.stream().filter(e->e.answer.equals("PATA")).findFirst().get();
+        Entry b=p.entries.stream().filter(e->e.answer.equals("BOLA")).findFirst().get();
+        int r=a.r(1),c=a.c(1);
+        check(b.contains(r,c),"known crossing");
+        Economy wallet=new Economy();Game g=new Game(p,null,wallet);
+        check(g.points()==0&&!g.revealLetter(r,c)&&!g.revealWord(a)&&g.filled()==0,"zero balance, no hints or writes");
+        g.put(a,0,a.answer);check(g.points()==1,"manual correct word earns one");
+        g.put(a,0,a.answer);g.put(a,0,"Z");g.put(a,0,"P");
+        check(g.points()==1,"repeat and repair do not farm");
+        g.reset();g.put(a,0,a.answer);check(g.points()==1,"reset does not refund or repeat reward");
+        Game other=new Game(q,null,wallet);Entry otherWord=q.entries.get(0);other.put(otherWord,0,otherWord.answer);
+        check(other.points()==2&&g.points()==2,"same wallet across puzzle IDs");
+        Economy resumed=new Economy(wallet.balance(),wallet.claimedKeys(),wallet.taintedKeys());
+        Game restored=new Game(p,g.encode(),resumed);restored.reset();restored.put(a,0,a.answer);
+        check(restored.points()==2,"serialized wallet survives reopen and reset");
+        Economy funded=new Economy(9,Collections.emptySet(),Collections.emptySet());
+        Game hinted=new Game(p,null,funded);
+        for(Entry e:new Entry[]{a,b})for(int i=0;i<e.length;i++)if(e.r(i)!=r||e.c(i)!=c)
+            hinted.put(e,i,e.answer.substring(i,i+1));
+        check(hinted.points()==9,"two incomplete entries before crossing hint");
+        check(hinted.revealLetter(r,c)&&hinted.points()==6&&hinted.correct(a)&&hinted.correct(b),"letter costs 3; hint finishes crossing words without payout");
+        check(!hinted.revealLetter(r,c)&&hinted.points()==6,"no duplicate cost");
+        check(funded.taintedKeys().contains(Economy.key(p,a))&&funded.taintedKeys().contains(Economy.key(p,b)),"both entries permanently tainted");
+        Economy hintResume=new Economy(funded.balance(),funded.claimedKeys(),funded.taintedKeys());
+        Game afterHint=new Game(p,hinted.encode(),hintResume);afterHint.reset();afterHint.put(a,0,a.answer);afterHint.put(b,0,b.answer);
+        check(afterHint.points()==6,"hint-tainted direct and crossing words cannot farm by replay");
+        Economy wholeWallet=new Economy(9,Collections.emptySet(),Collections.emptySet());
+        Game whole=new Game(p,null,wholeWallet);
+        check(whole.revealWord(a)&&whole.points()==3&&!whole.revealWord(a)&&whole.points()==3,"word costs 6 and no repeat charge");
+        for(int i=0;i<a.length;i++)for(Entry e:p.at(a.r(i),a.c(i)))check(wholeWallet.taintedKeys().contains(Economy.key(p,e)),"word hint taints all changed intersections");
+        int tainted=wholeWallet.taintedKeys().size();for(Entry e:p.entries)whole.put(e,0,e.answer);
+        check(whole.complete()&&whole.points()==3+p.entries.size()-tainted,"only unassisted entries pay after whole word hint");
+        int spent=whole.points();whole.reset();for(Entry e:p.entries)whole.put(e,0,e.answer);
+        check(whole.points()==spent,"reset never refunds or farms");
+        Game legacy=new Game(p,null);legacy.put(a,0,a.answer);
+        Economy migrated=new Economy();migrated.migrateLegacy(p,legacy.encode(),7);
+        check(migrated.balance()==0&&migrated.claimedKeys().contains(Economy.key(p,a)),"legacy completed processed without retrocredit");
+        check(migrated.taintedKeys().contains(Economy.key(p,b)),"legacy hint spending marks only potentially affected incomplete entry");
+        Entry fresh=p.entries.stream().filter(e->{for(int i=0;i<e.length;i++)if(legacy.get(e.r(i),e.c(i))!='.')return false;return true;}).findFirst().get();
+        check(!migrated.taintedKeys().contains(Economy.key(p,fresh)),"unfilled legacy entry stays eligible");
+        Game migratedGame=new Game(p,legacy.encode(),migrated);migratedGame.put(b,0,b.answer);check(migratedGame.points()==0,"legacy affected partial cannot reward");
+        migratedGame.put(fresh,0,fresh.answer);check(migratedGame.points()>=1&&migrated.claimedKeys().contains(Economy.key(p,fresh)),"remaining legacy words can earn");
+        Economy noSpent=new Economy();noSpent.migrateLegacy(p,legacy.encode(),10);
+        check(noSpent.balance()==0&&noSpent.taintedKeys().isEmpty()&&noSpent.claimedKeys().contains(Economy.key(p,a)),"old full free balance is not transferred");
+        Game noSpentGame=new Game(p,legacy.encode(),noSpent);noSpentGame.put(b,0,b.answer);
+        check(noSpentGame.points()==1,"partially filled phase with no evidenced spending remains eligible");
     }
     private static void check(boolean b,String msg){if(!b)throw new AssertionError(msg);}
     /** Run on stock Java 21 with source-file mode, or javac + java. */
     public static void main(String[] args){
-        check(PUZZLES.size()==9,"9 puzzles");
+        check(PUZZLES.size()==18,"18 puzzles");
+        checkEconomy();
         check(normalize("ação, PÃO, maçã!").equals("ACAOPAOMACA"),"PT-BR normalization");
         InputEdits ime=new InputEdits();
         check(ime.compose("a").equals("A")&&ime.compose("ã").equals("A"),"accent composition preview");
@@ -185,6 +308,28 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
         check(ime.compose("á").equals("A")&&ime.cancel()&&ime.finish().isEmpty(),"delete cancels composition");
         check(!ime.cancel()&&ime.commit("ó").equals("O"),"physical/direct input afterward");
 
+        Puzzle crossingPuzzle=PUZZLES.get(0);
+        Entry pata=crossingPuzzle.entries.stream().filter(e->e.answer.equals("PATA")).findFirst().get();
+        Game off=new Game(crossingPuzzle,null);
+        off.put(pata,1,"Z");
+        check(off.firstInputIndex(pata,false)==0&&off.put(pata,0,"P",false)==1,"skip OFF legacy advance");
+        check(off.put(pata,1,"A",false)==2&&off.get(pata.r(1),pata.c(1))=='A',"OFF overwrites crossing normally");
+        Game on=new Game(crossingPuzzle,null);
+        on.put(pata,1,"Z");on.put(pata,3,"X");
+        check(on.put(pata,0,"P",true)==2&&on.get(pata.r(1),pata.c(1))=='Z',"ON preserves crossing even when incorrect, no answer oracle");
+        check(on.firstInputIndex(pata,true)==2,"leading filled crossings skipped");
+        Game resumed=new Game(crossingPuzzle,on.encode());
+        check(resumed.firstInputIndex(pata,true)==2&&resumed.firstInputIndex(pata,false)==0,"resumed letters and independent preference");
+        String beforeOverflow=on.encode();
+        check(on.put(pata,2,"AB",true)==-1&&on.encode().equals(beforeOverflow),"skip paste overflow atomic");
+        check(on.backspace(pata,2,true)==2&&on.encode().equals(beforeOverflow),"empty backspace does not erase skipped crossings");
+        check(on.put(pata,2,"T",true)==2&&on.get(pata.r(3),pata.c(3))=='X',"end stays at last edited cell");
+        check(on.put(pata,1,"A",true)==2&&on.get(pata.r(1),pata.c(1))=='A',"explicit cross correction allowed");
+        check(on.backspace(pata,1,true)==1&&on.get(pata.r(1),pata.c(1))=='.',"explicit crossing deletion allowed");
+        Game pasted=new Game(crossingPuzzle,null);
+        pasted.put(pata,1,"A");pasted.put(pata,3,"A");
+        check(pasted.put(pata,0,"PT",true)==2&&pasted.get(pata.r(2),pata.c(2))=='T',"multi-letter input skips filled crossings");
+        check(!pasted.revealWord(pata),"hint remains unaffected when word complete");
         Set<String> ids=new HashSet<>(), words=new HashSet<>();
         Map<String,Integer> levels=new HashMap<>();
         for(Puzzle p:PUZZLES){
@@ -199,18 +344,11 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             String wrong=e.answer.charAt(0)=='Z'?"A":"Z";restored.put(e,0,wrong);check(restored.errors()==1&&!restored.complete(),"nonspoiler check");
             restored.reset();check(restored.filled()==0,"reset");
             check(new Game(p,"corrupt").filled()==0,"invalid progress");
-            Game hints=new Game(p,null);check(hints.points()==START_POINTS,"starting points");
-            check(hints.revealLetter(e.row,e.col)&&hints.points()==9,"letter costs one");
-            check(!hints.revealLetter(e.row,e.col)&&hints.points()==9,"same letter not charged");
-            check(hints.revealWord(e)&&hints.points()==6,"word costs three");
-            check(!hints.revealWord(e)&&hints.points()==6,"same word not charged");
-            Game resumedHints=new Game(p,hints.encode(),hints.points());
-            check(resumedHints.encode().equals(hints.encode())&&resumedHints.points()==6,"legacy encoding plus hint resume");
-            check(new Game(p,hints.encode()).points()==START_POINTS,"v0.1.0 defaults");
-            Game poor=new Game(p,null,0);check(!poor.revealLetter(e.row,e.col)&&!poor.revealWord(e)&&poor.filled()==0,"insufficient points no effect");
-            check(hints.backspace(e,1)==1&&hints.get(e.r(1),e.c(1))=='.',"delete filled");
-            check(hints.backspace(e,1)==0&&hints.get(e.r(0),e.c(0))=='.',"empty goes back");
-            hints.reset();check(hints.points()==START_POINTS&&hints.filled()==0,"reset points and letters");
+            check(g.points()==p.entries.size(),"complete earns exactly one per entry");
+            Game deletion=new Game(p,null);
+            deletion.put(e,0,e.answer);
+            check(deletion.backspace(e,1)==1&&deletion.get(e.r(1),e.c(1))=='.',"delete filled");
+            check(deletion.backspace(e,1)==0&&deletion.get(e.r(0),e.c(0))=='.',"empty goes back");
             Game moving=new Game(p,null);
             InputEdits oldEditor=new InputEdits();
             oldEditor.compose("á");
@@ -228,7 +366,7 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
 
             System.out.println(p.title+" / "+p.level+": "+p.entries.size()+" clues, "+p.count+" cells OK");
         }
-        check(levels.size()==3&&levels.values().stream().allMatch(n->n==3),"3 per level");
+        check(levels.size()==3&&levels.values().stream().allMatch(n->n==6),"6 per level");
         for(Puzzle p:PUZZLES){
             Entry first=p.entries.get(0),last=p.entries.get(p.entries.size()-1);
             check(adjacentEntry(p,first,-1)==last&&adjacentEntry(p,last,1)==first,"clue arrows wrap");
@@ -261,7 +399,7 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
         check(cellDp(1f)==48&&cellDp(2f)==96,"cell targets/text scale");
         check(clueDp(250,2f)==83&&250-48-83-24>=cellDp(1f),"keyboard viewport room");
         check(clueDp(180,1f)==60&&180-48-60-16>=48,"compact keyboard viewport");
-        System.out.println("9/9 puzzles solved; direct input, crossing, erase, hint costs, legacy migration, layout geometry and reset OK.");
+        System.out.println("18/18 puzzles solved; direct input, crossing, erase, hint costs, legacy migration, layout geometry and reset OK.");
     }
 }
 

@@ -14,7 +14,9 @@ import java.util.*;
 
 public final class MainActivity extends Activity {
     private static final int GAP=8, GROUP=12, TOUCH=48;
+    private static final String SKIP_FILLED_CROSSINGS="skipFilledCrossings";
     private SharedPreferences prefs;
+    private Crossword.Economy economy;
     private boolean dark,updatingCells,programmaticFocus;
     private int paper,card,ink,muted,accent,border,selected,word,block;
     private Typeface bodyFont,titleFont;
@@ -30,6 +32,10 @@ public final class MainActivity extends Activity {
     private Crossword.Game game;
     private Crossword.Entry entry;
     private int row,col,cellSide,cellPitch;
+    private android.animation.ValueAnimator completionAnimator;
+    private LinearLayout completionRoot;
+    private View completionOverlay;
+    private Runnable completionDismiss;
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -40,6 +46,7 @@ public final class MainActivity extends Activity {
         selected=dark?0xff784364:0xffe9a4c5;word=dark?0xff503344:0xffffddeb;block=dark?0xff191419:0xff69495d;
         bodyFont=loadFont("fonts/Nunito.ttf");titleFont=loadFont("fonts/Quicksand.ttf");
         prefs=getSharedPreferences("crosswords-v1",MODE_PRIVATE);
+        loadEconomy();
         String active=saved==null?prefs.getString("active",""):saved.getString("active","");
         Crossword.Puzzle p=find(active);
         if(p==null){home();return;}
@@ -55,6 +62,8 @@ public final class MainActivity extends Activity {
         if(game!=null){out.putString("active",game.puzzle.id);out.putInt("row",row);out.putInt("col",col);out.putBoolean("down",entry.down);}
     }
     @Override public void onBackPressed(){if(game!=null){hideKeyboard();home();}else super.onBackPressed();}
+    @Override protected void onStop(){clearCompletionCelebration();super.onStop();}
+    @Override protected void onDestroy(){clearCompletionCelebration();super.onDestroy();}
     private Crossword.Puzzle find(String id){for(Crossword.Puzzle p:Crossword.PUZZLES)if(p.id.equals(id))return p;return null;}
     private Typeface loadFont(String file){try{return Typeface.createFromAsset(getAssets(),file);}catch(RuntimeException e){return Typeface.DEFAULT;}}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -93,12 +102,35 @@ public final class MainActivity extends Activity {
         stack(p,h,0);stack(p,label(detail,15,muted,false),GAP);stack(root,p,0);
     }
     private String saved(Crossword.Puzzle p){return prefs.getString("puzzle:"+p.id,null);}
-    private int savedPoints(Crossword.Puzzle p){return prefs.getInt("points:"+p.id,Crossword.START_POINTS);}
-    private Crossword.Game loadGame(Crossword.Puzzle p){return new Crossword.Game(p,saved(p),savedPoints(p));}
-    private void save(){prefs.edit().putString("puzzle:"+game.puzzle.id,game.encode()).putInt("points:"+game.puzzle.id,game.points()).putString("active",game.puzzle.id).apply();}
+    private void loadEconomy(){
+        if(prefs.getBoolean("economy:v1",false)){
+            economy=new Crossword.Economy(prefs.getInt("economy:balance",0),
+                prefs.getStringSet("economy:claimed",Collections.emptySet()),
+                prefs.getStringSet("economy:tainted",Collections.emptySet()));
+            return;
+        }
+        economy=new Crossword.Economy();
+        for(Crossword.Puzzle p:Crossword.PUZZLES){
+            String key="points:"+p.id;
+            economy.migrateLegacy(p,saved(p),prefs.contains(key)?prefs.getInt(key,10):null);
+        }
+        persistEconomy(prefs.edit()).putBoolean("economy:v1",true).apply();
+    }
+    private SharedPreferences.Editor persistEconomy(SharedPreferences.Editor editor){
+        return editor.putInt("economy:balance",economy.balance())
+            .putStringSet("economy:claimed",economy.claimedKeys())
+            .putStringSet("economy:tainted",economy.taintedKeys());
+    }
+    private Crossword.Game loadGame(Crossword.Puzzle p){return new Crossword.Game(p,saved(p),economy);}
+    private void save(){
+        persistEconomy(prefs.edit().putString("puzzle:"+game.puzzle.id,game.encode())
+            .putString("active",game.puzzle.id)).apply();
+    }
     private void home(){
+        clearCompletionCelebration();
         game=null;entry=null;prefs.edit().remove("active").apply();layout();
         header("Miau Cruzadas","Uma pausa gostosa para exercitar o vocabulário. Jogue sem internet e retome quando quiser.");
+        stack(root,label("Saldo: "+economy.balance()+" pontos · +1 por palavra certa sem dica",16,accent,true),GAP);
         for(String level:new String[]{"Fácil","Médio","Difícil"}){
             LinearLayout p=panel();TextView title=label(level,21,accent,true);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);stack(p,title,0);
             for(Crossword.Puzzle puzzle:Crossword.PUZZLES)if(puzzle.level.equals(level)){
@@ -108,16 +140,34 @@ public final class MainActivity extends Activity {
             }
             stack(root,p,GROUP);
         }
+        stack(root,button("Ajustes",this::settings,false),GROUP);
         stack(root,button("Sobre e privacidade",this::about,false),GROUP);
         TextView credit=label("Desenvolvido por: Clara Cavalcante",14,muted,false);credit.setGravity(Gravity.CENTER);
         stack(root,credit,GROUP);
     }
+    private boolean skipFilledCrossings(){return prefs.getBoolean(SKIP_FILLED_CROSSINGS,false);}
+    private void settings(){
+        hideKeyboard();
+        LinearLayout content=vertical();content.setPadding(dp(24),dp(GAP),dp(24),dp(12));
+        Switch skip=new Switch(this);skip.setText("Pular letras preenchidas nos cruzamentos");
+        skip.setTextSize(16);skip.setTextColor(ink);skip.setTypeface(bodyFont);
+        skip.setMinimumHeight(dp(TOUCH));skip.setPadding(0,dp(GAP),0,dp(GAP));
+        skip.setChecked(skipFilledCrossings());
+        skip.setOnCheckedChangeListener((v,enabled)->prefs.edit().putBoolean(SKIP_FILLED_CROSSINGS,enabled).apply());
+        stack(content,skip,0);
+        stack(content,label("Ao digitar, avance sobre as letras de palavras que se cruzam. Toque em qualquer casa para corrigir.",14,muted,false),GAP);
+        new AlertDialog.Builder(this).setTitle("Ajustes").setView(content).setPositiveButton("Fechar",null).show();
+    }
+    private void selectClueStart(){
+        int index=game.firstInputIndex(entry,skipFilledCrossings());row=entry.r(index);col=entry.c(index);
+    }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.4.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.5.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. O saldo é compartilhado entre as fases e começa em zero. Ganhe 1 ponto por palavra certa sem dica, uma vez por palavra. Revelar uma letra custa 3; revelar uma palavra custa 6. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
-        game=loadGame(p);entry=p.entries.get(0);row=entry.row;col=entry.col;
+        clearCompletionCelebration();
+        game=loadGame(p);entry=p.entries.get(0);selectClueStart();
         prefs.edit().putString("active",p.id).apply();
         // The board owns scrolling; the clue bar changes position without
         // removing the board or any editor from its parent.
@@ -222,7 +272,7 @@ public final class MainActivity extends Activity {
         // destination. A same-cell intersection gets a fresh connection.
         boolean retired=previous.settleForClueChange();
         entry=Crossword.adjacentEntry(game.puzzle,entry,delta);
-        row=entry.row;col=entry.col;refresh();
+        selectClueStart();refresh();
         if(editing){
             focusCell();
             if(retired&&previous==cells[row][col])
@@ -359,7 +409,7 @@ public final class MainActivity extends Activity {
             currentConnection=null;
             if(!pending.isEmpty()){
                 String before=game.encode();
-                int next=game.put(entry,game.index(entry,r,c),pending);
+                int next=game.put(entry,game.index(entry,r,c),pending,skipFilledCrossings());
                 if(next<0)say("Digite apenas letras que caibam nesta palavra.");
                 else if(!before.equals(game.encode()))save();
             }
@@ -477,7 +527,7 @@ public final class MainActivity extends Activity {
         hideKeyboard();List<Crossword.Entry> options=game.puzzle.entries;
         String[] titles=new String[options.size()];for(int i=0;i<titles.length;i++){Crossword.Entry e=options.get(i);titles[i]=e.label()+" ("+e.length+") · "+e.clue;}
         new AlertDialog.Builder(this).setTitle("Todas as pistas").setItems(titles,(d,w)->{
-            entry=options.get(w);row=entry.row;col=entry.col;refresh();focusCell();
+            entry=options.get(w);selectClueStart();refresh();focusCell();
         }).setNegativeButton("Voltar",null).show();
     }
     private void alternate(){
@@ -487,33 +537,149 @@ public final class MainActivity extends Activity {
     private void typeAt(int r,int c,String text){
         if(game==null)return;if(row!=r||col!=c)select(r,c,false);
         boolean wasComplete=game.complete();String previous=game.encode();int i=game.index(entry,row,col);
-        int next=game.put(entry,i,text);
+        int next=game.put(entry,i,text,skipFilledCrossings());
         if(next<0){refresh();say("Digite apenas letras que caibam nesta palavra.");return;}
         row=entry.r(next);col=entry.c(next);if(!game.encode().equals(previous))save();focusCell();checkComplete(wasComplete);
     }
     private void eraseAt(int r,int c){
         if(game==null)return;if(row!=r||col!=c)select(r,c,false);
-        int prev=game.backspace(entry,game.index(entry,row,col));if(prev<0)return;
+        int prev=game.backspace(entry,game.index(entry,row,col),skipFilledCrossings());if(prev<0)return;
         row=entry.r(prev);col=entry.c(prev);save();focusCell();
+        if(!game.complete())clearCompletionCelebration();
     }
     private void checkComplete(boolean wasComplete){
-        if(!wasComplete&&game.complete()){
-            hideKeyboard();new AlertDialog.Builder(this).setTitle("Miau! Você conseguiu!")
-              .setMessage("Todas as palavras estão corretas. Seu progresso foi salvo.")
-              .setPositiveButton("Continuar jogando",null).setNegativeButton("Escolher outro jogo",(d,w)->home()).show();
+        if(!game.complete()){clearCompletionCelebration();return;}
+        if(!wasComplete){hideKeyboard();celebrateCompletion();}
+    }
+    private void clearCompletionCelebration(){
+        if(completionAnimator!=null){
+            completionAnimator.removeAllListeners();
+            completionAnimator.removeAllUpdateListeners();
+            completionAnimator.cancel();completionAnimator=null;
+        }
+        if(completionRoot!=null){
+            if(completionDismiss!=null)completionRoot.removeCallbacks(completionDismiss);
+            if(completionOverlay!=null)completionRoot.getOverlay().remove(completionOverlay);
+        }
+        completionRoot=null;completionOverlay=null;completionDismiss=null;
+    }
+    private boolean celebrationCurrent(LinearLayout owner,Crossword.Game completed){
+        return root==owner&&owner.isAttachedToWindow()&&game==completed&&completed.complete();
+    }
+    private void celebrateCompletion(){
+        clearCompletionCelebration();
+        final LinearLayout owner=root;
+        final ScrollView viewport=boardVertical;
+        final Crossword.Game completed=game;
+        if(!celebrationCurrent(owner,completed)||viewport==null)return;
+        if(!android.animation.ValueAnimator.areAnimatorsEnabled()){
+            showCompletionBubble(owner,viewport,completed);return;
+        }
+        final CompletionStars stars=new CompletionStars(viewport);
+        completionRoot=owner;completionOverlay=stars;
+        owner.getOverlay().add(stars);
+        stars.layout(0,0,owner.getWidth(),owner.getHeight());
+        android.animation.ValueAnimator animator=android.animation.ValueAnimator.ofFloat(0f,1f);
+        completionAnimator=animator;animator.setDuration(750);
+        animator.addUpdateListener(value->{
+            if(completionAnimator!=animator)return;
+            stars.layout(0,0,owner.getWidth(),owner.getHeight());
+            stars.progress=(Float)value.getAnimatedValue();stars.invalidate();
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator ended){
+                if(completionAnimator!=animator)return;
+                completionAnimator=null;
+                clearCompletionCelebration();
+                if(celebrationCurrent(owner,completed))showCompletionBubble(owner,viewport,completed);
+            }
+        });
+        animator.start();
+    }
+    private void showCompletionBubble(LinearLayout owner,ScrollView viewport,Crossword.Game completed){
+        if(!celebrationCurrent(owner,completed))return;
+        final String message="Parabéns! Você acertou tudo!";
+        TextView bubble=label(message,18,ink,true);
+        bubble.setGravity(Gravity.CENTER);bubble.setPadding(dp(16),dp(12),dp(16),dp(12));
+        bubble.setBackground(shape(card,accent,20));bubble.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bubble.setClickable(false);bubble.setFocusable(false);
+        int width=Math.min(dp(300),Math.max(1,owner.getWidth()-dp(24)));
+        bubble.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(Math.max(1,owner.getHeight()-dp(24)),View.MeasureSpec.AT_MOST));
+        int height=bubble.getMeasuredHeight(),left=(owner.getWidth()-width)/2;
+        int top=Math.max(0,Math.min(viewport.getTop()+(viewport.getHeight()-height)/2,owner.getHeight()-height));
+        completionRoot=owner;completionOverlay=bubble;
+        owner.getOverlay().add(bubble);bubble.layout(left,top,left+width,top+height);
+        owner.announceForAccessibility(message);
+        completionDismiss=()->{if(completionOverlay==bubble)clearCompletionCelebration();};
+        owner.postDelayed(completionDismiss,2400);
+    }
+    private final class CompletionStars extends View {
+        private final ScrollView viewport;
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path=new android.graphics.Path();
+        private float progress;
+        CompletionStars(ScrollView viewport){
+            super(MainActivity.this);this.viewport=viewport;
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setClickable(false);setFocusable(false);
+        }
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            if(viewport.getChildCount()==0)return;
+            View board=viewport.getChildAt(0);
+            float bx=viewport.getLeft()+board.getLeft()-viewport.getScrollX();
+            float by=viewport.getTop()+board.getTop()-viewport.getScrollY();
+            float x0=Math.max(viewport.getLeft(),bx),y0=Math.max(viewport.getTop(),by);
+            float right=Math.min(viewport.getRight(),bx+board.getWidth());
+            float bottom=Math.min(viewport.getBottom(),by+board.getHeight());
+            float w=right-x0,h=bottom-y0;
+            if(w<=0||h<=0)return;
+            float diag=(float)Math.hypot(w,h);
+            float dx=w/diag,dy=h/diag;
+            int clip=canvas.save();canvas.clipRect(x0,y0,right,bottom);
+            for(int band=0;band<2;band++){
+                float t=progress*1.20f-band*.20f;
+                if(t<=0||t>=1)continue;
+                float cx=x0+t*w,cy=y0+t*h;
+                // Intersection of the line perpendicular to the diagonal
+                // with the board rect: every star belongs to the wave front.
+                float low=Math.max((cx-right)/dy,(y0-cy)/dx);
+                float high=Math.min((cx-x0)/dy,(bottom-cy)/dx);
+                float span=high-low;
+                int count=Math.max(1,Math.min(9,Math.round(span/dp(33))));
+                for(int i=0;i<count;i++){
+                    float fraction=(i+.5f)/count;
+                    float z=low+span*fraction;
+                    float bend=(float)Math.sin(fraction*2*Math.PI+progress*6)*dp(4);
+                    float x=cx-z*dy+bend*dx,y=cy+z*dx+bend*dy;
+                    float radius=Math.min(dp(band==0?(i%3==0?10:7):5),w*.04f);
+                    path.reset();
+                    for(int k=0;k<8;k++){
+                        double a=-Math.PI/2+k*Math.PI/4;
+                        float r=k%2==0?radius:radius*.24f;
+                        float px=x+(float)Math.cos(a)*r,py=y+(float)Math.sin(a)*r;
+                        if(k==0)path.moveTo(px,py);else path.lineTo(px,py);
+                    }
+                    path.close();paint.setColor(i%2==0?0xffffc857:accent);
+                    paint.setAlpha(Math.round((band==0?255:130)*(float)Math.sin(Math.PI*t)));
+                    canvas.drawPath(path,paint);
+                }
+            }
+            canvas.restoreToCount(clip);
         }
     }
     private void chooseHint(){
         hideKeyboard();
         new AlertDialog.Builder(this).setTitle("Dicas · "+game.points()+" pontos virtuais")
-            .setItems(new String[]{"Revelar letra (1 ponto)","Revelar palavra (3 pontos)"},(d,w)->confirmHint(w==1))
+            .setItems(new String[]{"Revelar letra ("+Crossword.LETTER_COST+" pontos)","Revelar palavra ("+Crossword.WORD_COST+" pontos)"},(d,w)->confirmHint(w==1))
             .setNegativeButton("Cancelar",null).show();
     }
     private void confirmHint(boolean wholeWord){
         int cost=wholeWord?Crossword.WORD_COST:Crossword.LETTER_COST;
         if(game.points()<cost){say("Você tem "+game.points()+" pontos; esta dica custa "+cost+".");return;}
         new AlertDialog.Builder(this).setTitle(wholeWord?"Revelar palavra?":"Revelar letra?")
-            .setMessage("Usar "+cost+" "+(cost==1?"ponto virtual":"pontos virtuais")+" desta fase? Nenhum pagamento real.")
+            .setMessage("Usar "+cost+" pontos virtuais do saldo compartilhado? Nenhum pagamento real.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Revelar",(d,w)->{
                 boolean before=game.complete();boolean revealed=wholeWord?game.revealWord(entry):game.revealLetter(row,col);
                 if(revealed){save();refresh();checkComplete(before);}else say("Já está correta; nenhum ponto foi usado.");
@@ -521,8 +687,8 @@ public final class MainActivity extends Activity {
     }
     private void moreOptions(){
         hideKeyboard();new AlertDialog.Builder(this).setTitle("Opções do jogo")
-            .setItems(new String[]{"Alternar horizontal / vertical","Apagar ou voltar uma casa","Verificar preenchimento","Reiniciar este jogo"},(d,w)->{
-                if(w==0)alternate();else if(w==1)eraseAt(row,col);else if(w==2)check();else confirmReset();
+            .setItems(new String[]{"Alternar horizontal / vertical","Apagar ou voltar uma casa","Verificar preenchimento","Reiniciar este jogo","Ajustes"},(d,w)->{
+                if(w==0)alternate();else if(w==1)eraseAt(row,col);else if(w==2)check();else if(w==3)confirmReset();else settings();
             }).setNegativeButton("Voltar",null).show();
     }
     private void check(){
@@ -530,8 +696,8 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Resultado da conferência").setMessage(msg).setPositiveButton("Continuar",null).show();
     }
     private void confirmReset(){
-        new AlertDialog.Builder(this).setTitle("Reiniciar "+game.puzzle.title+"?").setMessage("Apaga apenas as letras deste jogo e restaura seus 10 pontos virtuais. Os outros tabuleiros permanecem salvos.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,w)->{game.reset();entry=game.puzzle.entries.get(0);row=entry.row;col=entry.col;save();refresh();scrollToCell();say("Jogo reiniciado.");}).show();
+        new AlertDialog.Builder(this).setTitle("Reiniciar "+game.puzzle.title+"?").setMessage("Apaga apenas as letras deste jogo. O saldo, os prêmios já obtidos e as dicas usadas permanecem; outros tabuleiros continuam salvos.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,w)->{clearCompletionCelebration();game.reset();entry=game.puzzle.entries.get(0);row=entry.row;col=entry.col;save();refresh();scrollToCell();say("Jogo reiniciado.");}).show();
     }
     private void say(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
     private void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
