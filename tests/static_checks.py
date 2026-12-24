@@ -15,7 +15,20 @@ assert len(app.findall('activity'))==1 and not app.findall('service') and not ap
 src=(main/'java/app/clarals/miaupalavrascruzadas/MainActivity.java').read_text()
 assert all(s in src for s in ('SharedPreferences','confirmReset','setImeHintLocales','pt-BR','TOUCH=48','GAP=8','GROUP=12','android:','Miau Cruzadas') if s!='android:')
 assert all(s not in src for s in ('WebView','HttpURLConnection','android.permission.INTERNET','TimerTask','WakeLock','setKeepScreenOn'))
-assert '12345' not in src and 'boardProgress.setProgress(game.filled())' in src
+assert '12345' not in src and 'class CellInput extends EditText' in src
+assert 'Inserir na grade' not in src and 'InputConnectionWrapper' in src
+assert 'Build.VERSION.SDK_INT>=33)return new Api33Connection' in src
+assert '@android.annotation.TargetApi(33)' in src
+for signature in ('commitText(CharSequence text,int newCursorPosition,TextAttribute attribute)','setComposingText(CharSequence text,int newCursorPosition,TextAttribute attribute)','setComposingRegion(int start,int end,TextAttribute attribute)'):
+    assert signature in src
+assert 'generation==connectionGeneration' in src and 'Crossword.InputEdits' in src
+assert 'return super.commitText(text,newCursorPosition);' in src
+assert 'return super.setComposingText(text,newCursorPosition);' in src
+
+assert 'frame.addView(cell,new FrameLayout.LayoutParams(-1,-1))' in src
+assert 'boardVertical,bp' in src and 'addOnLayoutChangeListener' in src
+assert 'putInt("points:"+game.puzzle.id' in src
+assert 'revealLetter' in src and 'revealWord' in src and 'confirmHint' in src
 assert src.count('setAccessibilityHeading(true)')==src.count('Build.VERSION.SDK_INT>=28')
 assert "Desenvolvido por: Clara Cavalcante" in src
 for f in main.rglob('*.xml'): ET.parse(f)
@@ -24,7 +37,8 @@ for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()
     actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
     assert actual==sha,(name,actual)
-assert 'versionName \'0.1.0\'' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.1.1\'' in (root/'app/build.gradle').read_text()
 assert 'minSdk 26' in (root/'app/build.gradle').read_text()
+assert 'versionCode 2' in (root/'app/build.gradle').read_text()
 print('Static checks: manifest permissions, local data, no background/web, accessibility gates, XML, SDK typography hashes, identity OK.')
 

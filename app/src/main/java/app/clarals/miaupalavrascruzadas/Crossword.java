@@ -76,10 +76,38 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
     public static String normalize(String input){
         return Normalizer.normalize(input,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toUpperCase(Locale.ROOT).replaceAll("[^A-Z]","");
     }
+    /** Connection-local composition state, shared by Android API adapters. */
+    public static final class InputEdits {
+        private String pending="", finishedOnce=null;
+        public String compose(CharSequence text){
+            finishedOnce=null;pending=normalize(text.toString());return pending;
+        }
+        public String commit(CharSequence text){
+            String value=normalize(text.toString());
+            boolean duplicate=finishedOnce!=null&&finishedOnce.equals(value);
+            pending="";finishedOnce=null;return duplicate?"":value;
+        }
+        public String finish(){
+            if(pending.isEmpty())return "";
+            String value=pending;pending="";finishedOnce=value;return value;
+        }
+        public boolean cancel(){
+            boolean wasComposing=!pending.isEmpty();pending="";finishedOnce=null;return wasComposing;
+        }
+    }
+    public static final int START_POINTS=10, LETTER_COST=1, WORD_COST=3;
+    // Large fonts increase cell dimensions, not text overlap.
+    public static int cellDp(float fontScale){return Math.round(Math.max(48f,Math.min(144f,48f*fontScale)));}
+    public static int clueDp(int availableHeightDp,float fontScale){
+        return Math.max(48,Math.min(Math.round(112f*Math.max(1f,fontScale)),Math.max(48,availableHeightDp/3)));
+    }
     public static final class Game {
         public final Puzzle puzzle;
         private final char[] cells;
-        public Game(Puzzle puzzle,String encoded){
+        private int points;
+        public Game(Puzzle puzzle,String encoded){this(puzzle,encoded,START_POINTS);}
+        public Game(Puzzle puzzle,String encoded,int points){
+            this.points=Math.max(0,Math.min(START_POINTS,points));
             this.puzzle=puzzle; cells=new char[puzzle.size*puzzle.size];Arrays.fill(cells,'.');
             if(encoded!=null&&encoded.length()==cells.length&&encoded.matches("[A-Z.]+"))
                 for(int r=0;r<puzzle.size;r++) for(int c=0;c<puzzle.size;c++) if(puzzle.open(r,c)) cells[r*puzzle.size+c]=encoded.charAt(r*puzzle.size+c);
@@ -96,13 +124,39 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             return Math.min(index+value.length(),e.length-1);
         }
         public void clear(int r,int c){if(puzzle.open(r,c))cells[r*puzzle.size+c]='.';}
-        public void reset(){Arrays.fill(cells,'.');}
+        public int backspace(Entry e,int index){
+            if(index<0||index>=e.length)return -1;
+            if(get(e.r(index),e.c(index))=='.'&&index>0)index--;
+            clear(e.r(index),e.c(index));return index;
+        }
+        public int points(){return points;}
+        public boolean revealLetter(int r,int c){
+            if(!puzzle.open(r,c)||points<LETTER_COST||get(r,c)==puzzle.solution[r].charAt(c))return false;
+            cells[r*puzzle.size+c]=puzzle.solution[r].charAt(c);points-=LETTER_COST;return true;
+        }
+        public boolean revealWord(Entry e){
+            if(!puzzle.entries.contains(e)||points<WORD_COST)return false;
+            boolean differs=false;
+            for(int i=0;i<e.length;i++)if(get(e.r(i),e.c(i))!=e.answer.charAt(i))differs=true;
+            if(!differs)return false;
+            put(e,0,e.answer);points-=WORD_COST;return true;
+        }
+        public void reset(){Arrays.fill(cells,'.');points=START_POINTS;}
     }
     private static void check(boolean b,String msg){if(!b)throw new AssertionError(msg);}
     /** Run on stock Java 21 with source-file mode, or javac + java. */
     public static void main(String[] args){
         check(PUZZLES.size()==9,"9 puzzles");
         check(normalize("ação, PÃO, maçã!").equals("ACAOPAOMACA"),"PT-BR normalization");
+        InputEdits ime=new InputEdits();
+        check(ime.compose("a").equals("A")&&ime.compose("ã").equals("A"),"accent composition preview");
+        check(ime.commit("ã").equals("A")&&ime.finish().isEmpty(),"commit then finish once");
+        check(ime.compose("ç").equals("C")&&ime.finish().equals("C"),"finish-only keyboard");
+        check(ime.commit("ç").isEmpty(),"duplicate post-finish commit suppressed once");
+        check(ime.commit("ç").equals("C"),"later same key independent");
+        check(ime.compose("á").equals("A")&&ime.cancel()&&ime.finish().isEmpty(),"delete cancels composition");
+        check(!ime.cancel()&&ime.commit("ó").equals("O"),"physical/direct input afterward");
+
         Set<String> ids=new HashSet<>(), words=new HashSet<>();
         Map<String,Integer> levels=new HashMap<>();
         for(Puzzle p:PUZZLES){
@@ -117,10 +171,30 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
             String wrong=e.answer.charAt(0)=='Z'?"A":"Z";restored.put(e,0,wrong);check(restored.errors()==1&&!restored.complete(),"nonspoiler check");
             restored.reset();check(restored.filled()==0,"reset");
             check(new Game(p,"corrupt").filled()==0,"invalid progress");
+            Game hints=new Game(p,null);check(hints.points()==START_POINTS,"starting points");
+            check(hints.revealLetter(e.row,e.col)&&hints.points()==9,"letter costs one");
+            check(!hints.revealLetter(e.row,e.col)&&hints.points()==9,"same letter not charged");
+            check(hints.revealWord(e)&&hints.points()==6,"word costs three");
+            check(!hints.revealWord(e)&&hints.points()==6,"same word not charged");
+            Game resumedHints=new Game(p,hints.encode(),hints.points());
+            check(resumedHints.encode().equals(hints.encode())&&resumedHints.points()==6,"legacy encoding plus hint resume");
+            check(new Game(p,hints.encode()).points()==START_POINTS,"v0.1.0 defaults");
+            Game poor=new Game(p,null,0);check(!poor.revealLetter(e.row,e.col)&&!poor.revealWord(e)&&poor.filled()==0,"insufficient points no effect");
+            check(hints.backspace(e,1)==1&&hints.get(e.r(1),e.c(1))=='.',"delete filled");
+            check(hints.backspace(e,1)==0&&hints.get(e.r(0),e.c(0))=='.',"empty goes back");
+            hints.reset();check(hints.points()==START_POINTS&&hints.filled()==0,"reset points and letters");
+            Game direct=new Game(p,null);
+            check(direct.put(e,0,"ç")==1&&direct.get(e.r(0),e.c(0))=='C',"direct key normalized and advances");
+            check(direct.put(e,e.length-1,"á")==e.length-1&&direct.get(e.r(e.length-1),e.c(e.length-1))=='A',"last key stays in entry");
+            for(Entry crossing:p.at(e.row,e.col))check(direct.get(crossing.r(direct.index(crossing,e.row,e.col)),crossing.c(direct.index(crossing,e.row,e.col)))=='C',"crossing shared storage");
+
             System.out.println(p.title+" / "+p.level+": "+p.entries.size()+" clues, "+p.count+" cells OK");
         }
         check(levels.size()==3&&levels.values().stream().allMatch(n->n==3),"3 per level");
-        System.out.println("9/9 puzzles solved; unique answers, numbering, crossings, connectivity, persistence, normalization, overflow, reset OK.");
+        check(cellDp(1f)==48&&cellDp(2f)==96,"cell targets/text scale");
+        check(clueDp(250,2f)==83&&250-48-83-24>=cellDp(1f),"keyboard viewport room");
+        check(clueDp(180,1f)==60&&180-48-60-16>=48,"compact keyboard viewport");
+        System.out.println("9/9 puzzles solved; direct input, crossing, erase, hint costs, legacy migration, layout geometry and reset OK.");
     }
 }
 

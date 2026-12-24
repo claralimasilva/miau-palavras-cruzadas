@@ -7,7 +7,6 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.*;
-import android.text.style.RelativeSizeSpan;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
@@ -16,19 +15,19 @@ import java.util.*;
 public final class MainActivity extends Activity {
     private static final int GAP=8, GROUP=12, TOUCH=48;
     private SharedPreferences prefs;
-    private boolean dark;
+    private boolean dark,updatingCells,programmaticFocus;
     private int paper,card,ink,muted,accent,border,selected,word,block;
     private Typeface bodyFont,titleFont;
     private LinearLayout root;
-    private ScrollView screen;
+    private ScrollView screen,boardVertical,clueScroll;
     private HorizontalScrollView boardScroll;
-    private TextView[][] cells;
-    private TextView clue,status,progress,direction;
-    private EditText input;
-    private ProgressBar boardProgress;
+    private CellInput[][] cells;
+    private FrameLayout[][] cellFrames;
+    private TextView clue,direction,gameTitle;
+    private Button hintButton;
     private Crossword.Game game;
     private Crossword.Entry entry;
-    private int row,col,cellSide;
+    private int row,col,cellSide,cellPitch;
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -46,17 +45,18 @@ public final class MainActivity extends Activity {
         if(saved!=null){
             int r=saved.getInt("row",-1),c=saved.getInt("col",-1);
             if(p.open(r,c)){for(Crossword.Entry e:p.at(r,c))if(e.down==saved.getBoolean("down")){entry=e;row=r;col=c;break;}}
-            input.setText(saved.getString("input",""));refresh();scrollToCell();
+            refresh();scrollToCell();
         }
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
-        if(game!=null){out.putString("active",game.puzzle.id);out.putInt("row",row);out.putInt("col",col);out.putBoolean("down",entry.down);out.putString("input",input.getText().toString());}
+        if(game!=null){out.putString("active",game.puzzle.id);out.putInt("row",row);out.putInt("col",col);out.putBoolean("down",entry.down);}
     }
     @Override public void onBackPressed(){if(game!=null){hideKeyboard();home();}else super.onBackPressed();}
     private Crossword.Puzzle find(String id){for(Crossword.Puzzle p:Crossword.PUZZLES)if(p.id.equals(id))return p;return null;}
     private Typeface loadFont(String file){try{return Typeface.createFromAsset(getAssets(),file);}catch(RuntimeException e){return Typeface.DEFAULT;}}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private float fontScale(){return getResources().getConfiguration().fontScale;}
     private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private GradientDrawable shape(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));if(stroke!=0)g.setStroke(dp(1),stroke);return g;}
     private TextView label(String text,int sp,int color,boolean heading){
@@ -77,6 +77,10 @@ public final class MainActivity extends Activity {
             shape(primary?accent:card,primary?0:border,14),null));
         b.setOnClickListener(v->click.run());return b;
     }
+    private Button icon(String text,String explanation,Runnable click){
+        Button b=button(text,click,false);b.setPadding(0,0,0,0);b.setMinWidth(dp(TOUCH));b.setMinimumWidth(dp(TOUCH));
+        b.setContentDescription(explanation);b.setTooltipText(explanation);b.setTextSize(20);return b;
+    }
     private void layout(){
         screen=new ScrollView(this);screen.setFillViewport(true);screen.setBackgroundColor(paper);
         root=vertical();root.setPadding(dp(12),dp(12),dp(12),dp(24));
@@ -87,14 +91,16 @@ public final class MainActivity extends Activity {
         stack(p,h,0);stack(p,label(detail,15,muted,false),GAP);stack(root,p,0);
     }
     private String saved(Crossword.Puzzle p){return prefs.getString("puzzle:"+p.id,null);}
-    private void save(){prefs.edit().putString("puzzle:"+game.puzzle.id,game.encode()).putString("active",game.puzzle.id).apply();}
+    private int savedPoints(Crossword.Puzzle p){return prefs.getInt("points:"+p.id,Crossword.START_POINTS);}
+    private Crossword.Game loadGame(Crossword.Puzzle p){return new Crossword.Game(p,saved(p),savedPoints(p));}
+    private void save(){prefs.edit().putString("puzzle:"+game.puzzle.id,game.encode()).putInt("points:"+game.puzzle.id,game.points()).putString("active",game.puzzle.id).apply();}
     private void home(){
         game=null;entry=null;prefs.edit().remove("active").apply();layout();
         header("Miau Cruzadas","Uma pausa gostosa para exercitar o vocabulário. Jogue sem internet e retome quando quiser.");
         for(String level:new String[]{"Fácil","Médio","Difícil"}){
             LinearLayout p=panel();TextView title=label(level,21,accent,true);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);stack(p,title,0);
             for(Crossword.Puzzle puzzle:Crossword.PUZZLES)if(puzzle.level.equals(level)){
-                Crossword.Game g=new Crossword.Game(puzzle,saved(puzzle));
+                Crossword.Game g=loadGame(puzzle);
                 String note=g.complete()?"Concluído":g.filled()==0?"Começar":g.filled()+"/"+puzzle.count+" casas preenchidas";
                 stack(p,button(puzzle.title+" · "+note,()->open(puzzle),false),GAP);
             }
@@ -105,121 +111,278 @@ public final class MainActivity extends Activity {
         stack(root,credit,GROUP);
     }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.0.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso fica no armazenamento privado do aparelho; desinstalar ou limpar os dados do app remove o progresso. Nenhum dado é enviado.\n\nAs palavras não têm acentos na grade: Ã, Á e A valem A; Ç vale C. As pistas estão em português do Brasil.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.1.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
-        game=new Crossword.Game(p,saved(p));
-        entry=p.entries.get(0);row=entry.row;col=entry.col;
-        prefs.edit().putString("active",p.id).apply();layout();
-        header(p.title,p.level+" · "+p.size+"×"+p.size+" · "+p.entries.size()+" pistas");
-        LinearLayout actions=panel();
-        stack(actions,button("Voltar aos jogos",()->{hideKeyboard();home();},false),0);
-        progress=label("",14,muted,false);stack(actions,progress,GAP);
-        boardProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        // A finite, real progress counter. Filled does not mean correct.
-        boardProgress.setMax(p.count);boardProgress.setProgress(game.filled());boardProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-        boardProgress.setContentDescription("Casas preenchidas");stack(actions,boardProgress,GAP);
-        stack(root,actions,GROUP);
-        LinearLayout cl=panel();TextView h=label("Pista selecionada",18,ink,true);if(Build.VERSION.SDK_INT>=28)h.setAccessibilityHeading(true);stack(cl,h,0);
-        direction=label("",14,accent,true);stack(cl,direction,GAP);
-        clue=label("",18,ink,false);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);stack(cl,clue,GAP);
-        stack(cl,button("Todas as pistas",this::chooseClue,false),GAP);
-        stack(cl,button("Alternar horizontal / vertical",this::alternate,false),GAP);
-        stack(root,cl,GROUP);
-        TextView rule=label("Toque numa casa. Arraste o tabuleiro para os lados se precisar. Acentos e cedilha são normalizados.",14,muted,false);stack(root,rule,GROUP);
+        game=loadGame(p);entry=p.entries.get(0);row=entry.row;col=entry.col;
+        prefs.edit().putString("active",p.id).apply();
+        // No whole-screen scrolling in the game. The clue stays above a
+        // weighted, independently scrollable board when the IME resizes.
+        root=vertical();root.setBackgroundColor(paper);root.setPadding(dp(GAP),dp(GAP),dp(GAP),dp(GAP));setContentView(root);
+        LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        addIcon(toolbar,icon("‹","Voltar aos jogos",()->{hideKeyboard();home();}),false);
+        gameTitle=label("",17,ink,true);gameTitle.setSingleLine(true);gameTitle.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,-2,1f);titleParams.leftMargin=dp(GAP);titleParams.rightMargin=dp(GAP);toolbar.addView(gameTitle,titleParams);
+        addIcon(toolbar,icon("☷","Todas as pistas",this::chooseClue),false);
+        hintButton=icon("?","Dicas",this::chooseHint);addIcon(toolbar,hintButton,true);
+        addIcon(toolbar,icon("⋮","Mais opções",this::moreOptions),true);
+        stack(root,toolbar,0);
+        clueScroll=new ScrollView(this);clueScroll.setFillViewport(false);clueScroll.setBackground(shape(card,border,14));
+        LinearLayout cluePanel=vertical();cluePanel.setPadding(dp(12),dp(6),dp(12),dp(8));
+        direction=label("",14,accent,true);direction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        clue=label("",16,ink,false);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        stack(cluePanel,direction,0);stack(cluePanel,clue,2);
+        clueScroll.addView(cluePanel,new ScrollView.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(Crossword.clueDp(getResources().getConfiguration().screenHeightDp,fontScale())));cp.topMargin=dp(GAP);root.addView(clueScroll,cp);
         buildBoard(p);
-        LinearLayout keyboard=panel();TextView k=label("Preencher",18,ink,true);if(Build.VERSION.SDK_INT>=28)k.setAccessibilityHeading(true);stack(keyboard,k,0);
-        TextView help=label("Digite uma letra ou o restante da palavra a partir da casa selecionada.",14,muted,false);stack(keyboard,help,GAP);
-        input=new EditText(this);input.setId(View.generateViewId());help.setLabelFor(input.getId());
-        input.setSingleLine(true);input.setMinHeight(dp(TOUCH));input.setTextSize(19);input.setTextColor(ink);input.setHintTextColor(muted);
-        input.setTypeface(bodyFont);input.setHint("Digite aqui");input.setBackground(shape(paper,border,12));input.setPadding(dp(12),dp(8),dp(12),dp(8));
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setImeHintLocales(new LocaleList(Locale.forLanguageTag("pt-BR")));
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE);input.setOnEditorActionListener((v,a,event)->{if(a==EditorInfo.IME_ACTION_DONE||(event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER&&event.getAction()==KeyEvent.ACTION_DOWN)){insert();return true;}return false;});
-        stack(keyboard,input,GAP);
-        stack(keyboard,button("Inserir na grade",this::insert,true),GAP);
-        stack(keyboard,button("Apagar esta casa",()->{game.clear(row,col);save();refresh();status.setText("Casa apagada.");},false),GAP);
-        status=label("",15,accent,false);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);stack(keyboard,status,GAP);
-        stack(root,keyboard,GROUP);
-        LinearLayout bottom=panel();stack(bottom,button("Verificar preenchimento",this::check,false),0);
-        stack(bottom,button("Reiniciar este jogo",this::confirmReset,false),GAP);stack(root,bottom,GROUP);
+        // Shrink the clue viewport on keyboard/landscape resize, keeping the
+        // actual text accessible through its own scroll area.
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
+            if(game==null||v!=root||b-t==ob-ot)return;
+            int h=Math.round((b-t)/getResources().getDisplayMetrics().density);
+            int desired=dp(Crossword.clueDp(h,fontScale()));
+            if(clueScroll.getLayoutParams().height!=desired){clueScroll.getLayoutParams().height=desired;clueScroll.requestLayout();}
+            scrollToCell();
+        });
         root.setFocusableInTouchMode(true);root.requestFocus();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        refresh();
+        refresh();scrollToCell();
+    }
+    private void addIcon(LinearLayout rowLayout,Button b,boolean gap){
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(TOUCH),dp(TOUCH));if(gap)p.leftMargin=dp(GAP);rowLayout.addView(b,p);
     }
     private void buildBoard(Crossword.Puzzle p){
-        cells=new TextView[p.size][p.size];
-        // 48dp minimum; scale cell for larger accessibility font settings. Grid
-        // lines are adjacent intentionally; separate actions use the 8dp gap.
-        cellSide=dp(Math.max(TOUCH,Math.min(100,TOUCH*getResources().getConfiguration().fontScale)));
+        cells=new CellInput[p.size][p.size];cellFrames=new FrameLayout[p.size][p.size];
+        cellSide=dp(Crossword.cellDp(fontScale()));cellPitch=cellSide+dp(1);
+        boardVertical=new ScrollView(this);boardVertical.setFillViewport(false);boardVertical.setVerticalScrollBarEnabled(true);
         boardScroll=new HorizontalScrollView(this);boardScroll.setFillViewport(false);boardScroll.setHorizontalScrollBarEnabled(true);
         LinearLayout board=vertical();board.setPadding(dp(1),dp(1),dp(1),dp(1));board.setBackgroundColor(border);
         for(int r=0;r<p.size;r++){
             LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);
             for(int c=0;c<p.size;c++){
-                TextView v=label("",18,ink,false);v.setGravity(Gravity.CENTER);v.setIncludeFontPadding(false);
+                FrameLayout frame=new FrameLayout(this);
                 if(p.open(r,c)){
-                    int rr=r,cc=c;v.setFocusable(true);v.setClickable(true);v.setOnClickListener(x->select(rr,cc));cells[r][c]=v;
-                }else{v.setBackgroundColor(block);v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(cellSide,cellSide);lp.setMargins(0,0,dp(1),dp(1));line.addView(v,lp);
+                    CellInput cell=new CellInput(r,c);
+                    frame.addView(cell,new FrameLayout.LayoutParams(-1,-1));
+                    // Number and editable letter occupy different vertical
+                    // regions; never use newline/spans in the glyph widget.
+                    int num=p.numberAt(r,c);
+                    if(num>0){
+                        TextView number=label(String.valueOf(num),10,muted,false);number.setIncludeFontPadding(false);number.setGravity(Gravity.TOP|Gravity.START);
+                        number.setPadding(dp(3),dp(2),0,0);number.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(-1,dp(15f*Math.max(1f,fontScale())),Gravity.TOP|Gravity.START);frame.addView(number,np);
+                    }
+                    cells[r][c]=cell;cellFrames[r][c]=frame;
+                }else{frame.setBackgroundColor(block);frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(cellSide,cellSide);lp.setMargins(0,0,dp(1),dp(1));line.addView(frame,lp);
             }
             board.addView(line,new LinearLayout.LayoutParams(-2,-2));
         }
-        boardScroll.addView(board,new HorizontalScrollView.LayoutParams(-2,-2));stack(root,boardScroll,GAP);
+        boardScroll.addView(board,new HorizontalScrollView.LayoutParams(-2,-2));boardVertical.addView(boardScroll,new ScrollView.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1f);bp.topMargin=dp(GAP);root.addView(boardVertical,bp);
+    }
+    private final class CellInput extends EditText {
+        final int r,c;
+        boolean focusedAtTouch;
+        int connectionGeneration;
+        CellInput(int r,int c){
+            super(MainActivity.this);this.r=r;this.c=c;
+            setSingleLine(true);setIncludeFontPadding(false);setGravity(Gravity.CENTER);
+            setPadding(0,dp(15f*Math.max(1f,fontScale())),0,0);
+            setBackgroundColor(android.graphics.Color.TRANSPARENT);setTextColor(ink);setTextSize(19);setTypeface(bodyFont,Typeface.BOLD);
+            setMinWidth(0);setMinHeight(0);setMinimumHeight(0);setMinimumWidth(0);setCursorVisible(false);setSelectAllOnFocus(true);
+            setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            setImeHintLocales(new LocaleList(Locale.forLanguageTag("pt-BR")));
+            setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            setOnEditorActionListener((v,a,event)->{if(a==EditorInfo.IME_ACTION_DONE){hideKeyboard();return true;}return false;});
+            setOnFocusChangeListener((v,has)->{if(has&&!programmaticFocus&&game!=null){select(r,c,false);scrollToCell();}});
+            setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_DOWN)focusedAtTouch=hasFocus()&&row==r&&col==c;return false;});
+            setOnClickListener(v->{if(focusedAtTouch){select(r,c,true);focusedAtTouch=false;}scrollToCell();});
+            // Some accessibility services use ACTION_SET_TEXT instead of the
+            // IME connection. Route that through the same single game state.
+            addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){}
+                public void afterTextChanged(Editable value){
+                    if(updatingCells||game==null||!hasFocus())return;
+                    String text=value.toString();if(text.isEmpty())eraseAt(r,c);else typeAt(r,c,text);
+                }
+            });
+        }
+        @Override public InputConnection onCreateInputConnection(EditorInfo outAttrs){
+            InputConnection base=super.onCreateInputConnection(outAttrs);
+            if(base==null)return null;
+            int generation=++connectionGeneration;
+            // TextAttribute is an API-33 type. Only load the dedicated
+            // subclass on API 33+, keeping the legacy API-26 path separate.
+            if(Build.VERSION.SDK_INT>=33)return new Api33Connection(base,generation);
+            return new CellConnection(base,generation);
+        }
+        private class CellConnection extends InputConnectionWrapper {
+            private final Crossword.InputEdits edits=new Crossword.InputEdits();
+            private final int generation;
+            private boolean closed;
+            CellConnection(InputConnection base,int generation){super(base,false);this.generation=generation;}
+            private boolean live(){return !closed&&generation==connectionGeneration&&hasFocus()&&game!=null&&row==r&&col==c;}
+            private void applyLetters(String value){
+                if(!live())return;
+                if(value.isEmpty()){refresh();return;}
+                typeAt(r,c,value);
+            }
+            @Override public boolean commitText(CharSequence text,int newCursorPosition){
+                if(!live())return false;applyLetters(edits.commit(text));return true;
+            }
+            @Override public boolean setComposingText(CharSequence text,int newCursorPosition){
+                if(!live())return false;
+                String composing=edits.compose(text);
+                if(composing.isEmpty()){refresh();return true;}
+                updatingCells=true;
+                try{Editable value=getText();value.replace(0,value.length(),composing.substring(0,1));}
+                finally{updatingCells=false;}
+                return true;
+            }
+            @Override public boolean finishComposingText(){
+                if(!live())return false;applyLetters(edits.finish());return true;
+            }
+            @Override public boolean setComposingRegion(int start,int end){return live();}
+            @Override public boolean deleteSurroundingText(int before,int after){
+                if(!live())return false;
+                if(before+after>0){if(edits.cancel())refresh();else eraseAt(r,c);}
+                return true;
+            }
+            @Override public boolean deleteSurroundingTextInCodePoints(int before,int after){return deleteSurroundingText(before,after);}
+            @Override public boolean sendKeyEvent(KeyEvent event){
+                if(!live())return false;
+                if(event.getKeyCode()==KeyEvent.KEYCODE_DEL&&event.getAction()==KeyEvent.ACTION_DOWN)return deleteSurroundingText(1,0);
+                if(event.getKeyCode()==KeyEvent.KEYCODE_DEL&&event.getAction()==KeyEvent.ACTION_UP)return true;
+                return super.sendKeyEvent(event);
+            }
+            @Override public void closeConnection(){closed=true;edits.cancel();super.closeConnection();}
+        }
+        @android.annotation.TargetApi(33)
+        private final class Api33Connection extends CellConnection {
+            Api33Connection(InputConnection base,int generation){super(base,generation);}
+            @Override public boolean commitText(CharSequence text,int newCursorPosition,TextAttribute attribute){
+                return super.commitText(text,newCursorPosition);
+            }
+            @Override public boolean setComposingText(CharSequence text,int newCursorPosition,TextAttribute attribute){
+                return super.setComposingText(text,newCursorPosition);
+            }
+            @Override public boolean setComposingRegion(int start,int end,TextAttribute attribute){
+                return super.setComposingRegion(start,end);
+            }
+        }
+        @Override public boolean onKeyDown(int key,KeyEvent event){
+            if(game!=null&&hasFocus()&&!event.isCtrlPressed()&&!event.isAltPressed()&&!event.isMetaPressed()){
+                if(key==KeyEvent.KEYCODE_DEL||key==KeyEvent.KEYCODE_FORWARD_DEL){eraseAt(r,c);return true;}
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
+                    int rr=r+(key==KeyEvent.KEYCODE_DPAD_UP?-1:key==KeyEvent.KEYCODE_DPAD_DOWN?1:0),cc=c+(key==KeyEvent.KEYCODE_DPAD_LEFT?-1:key==KeyEvent.KEYCODE_DPAD_RIGHT?1:0);
+                    if(game.puzzle.open(rr,cc)){select(rr,cc,false);focusCell();}return true;
+                }
+                int unicode=event.getUnicodeChar();if(unicode>0&&Character.isLetter(unicode)){typeAt(r,c,new String(Character.toChars(unicode)));return true;}
+            }
+            return super.onKeyDown(key,event);
+        }
     }
     private void refresh(){
-        Crossword.Puzzle p=game.puzzle;
-        for(int r=0;r<p.size;r++)for(int c=0;c<p.size;c++)if(cells[r][c]!=null){
-            TextView v=cells[r][c];int num=p.numberAt(r,c);char letter=game.get(r,c);
-            String txt=(num==0?" ":String.valueOf(num))+"\n"+(letter=='.'?" ":letter);
-            SpannableString ss=new SpannableString(txt);ss.setSpan(new RelativeSizeSpan(0.60f),0,txt.indexOf('\n'),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);v.setText(ss);
-            boolean sel=r==row&&c==col;v.setBackground(shape(sel?selected:entry.contains(r,c)?word:card,sel?accent:0,0));
-            v.setTextColor(ink);v.setSelected(sel);
-            v.setContentDescription("Linha "+(r+1)+", coluna "+(c+1)+(num==0?"":", pista "+num)+", "+(letter=='.'?"vazia":letter)+(sel?", selecionada":""));
-        }
-        direction.setText(entry.label()+" · "+entry.length+" letras");
-        clue.setText(entry.clue);
-        progress.setText(game.complete()?"Concluído!":game.filled()+" de "+p.count+" casas preenchidas");
-        boardProgress.setProgress(game.filled());
+        if(game==null)return;
+        updatingCells=true;
+        try{
+            Crossword.Puzzle p=game.puzzle;
+            for(int r=0;r<p.size;r++)for(int c=0;c<p.size;c++)if(cells[r][c]!=null){
+                CellInput cell=cells[r][c];int num=p.numberAt(r,c);char letter=game.get(r,c);
+                String value=letter=='.'?"":String.valueOf(letter);
+                if(!cell.getText().toString().equals(value)){Editable editable=cell.getText();editable.replace(0,editable.length(),value);}
+                boolean sel=r==row&&c==col;cellFrames[r][c].setBackground(shape(sel?selected:entry.contains(r,c)?word:card,sel?accent:0,0));
+                cell.setSelected(sel);cell.setContentDescription("Linha "+(r+1)+", coluna "+(c+1)+(num==0?"":", pista "+num)+", "+(letter=='.'?"vazia":letter)+(sel?", selecionada":""));
+            }
+            direction.setText(entry.label()+" · "+entry.length+" letras · "+game.points()+" pts");
+            String clueText=entry.clue+"\nSem acentos; toque na casa para digitar.";
+            if(!clue.getText().toString().equals(clueText)){clue.setText(clueText);clueScroll.scrollTo(0,0);}
+            String title=game.complete()?"Concluído!":p.title+" "+game.filled()+"/"+p.count;gameTitle.setText(title);gameTitle.setContentDescription(p.title+", "+game.filled()+" de "+p.count+" casas");
+            hintButton.setContentDescription("Dicas, "+game.points()+" pontos virtuais disponíveis");
+        }finally{updatingCells=false;}
     }
-    private void select(int r,int c){
+    private void select(int r,int c,boolean alternate){
         List<Crossword.Entry> options=game.puzzle.at(r,c);
-        if(r==row&&c==col&&options.size()>1){for(Crossword.Entry e:options)if(e!=entry){entry=e;break;}}
-        else if(!entry.contains(r,c)){entry=options.get(0);}
-        row=r;col=c;status.setText("");refresh();
-        // Keep the selected grid cell visible; tap the input to summon the IME.
+        if(alternate&&r==row&&c==col&&options.size()>1){for(Crossword.Entry e:options)if(e!=entry){entry=e;break;}}
+        else if(!entry.contains(r,c))entry=options.get(0);
+        row=r;col=c;refresh();
     }
-    private void scrollToCell(){boardScroll.post(()->boardScroll.smoothScrollTo(Math.max(0,col*cellSide-boardScroll.getWidth()/2+cellSide/2),0));}
+    private void scrollToCell(){
+        if(game==null||boardScroll==null||boardVertical==null)return;
+        boardScroll.post(()->{if(game==null)return;int x=col*cellPitch,visible=boardScroll.getWidth(),offset=boardScroll.getScrollX();
+            if(x<offset||x+cellSide>offset+visible)boardScroll.scrollTo(Math.max(0,x-(visible-cellSide)/2),0);});
+        boardVertical.post(()->{if(game==null)return;int y=row*cellPitch,visible=boardVertical.getHeight(),offset=boardVertical.getScrollY();
+            if(y<offset||y+cellSide>offset+visible)boardVertical.scrollTo(0,Math.max(0,y-(visible-cellSide)/2));});
+    }
+    private void focusCell(){
+        if(game==null)return;
+        programmaticFocus=true;try{cells[row][col].requestFocus();cells[row][col].selectAll();}finally{programmaticFocus=false;}
+        refresh();scrollToCell();
+    }
     private void chooseClue(){
-        List<Crossword.Entry> options=game.puzzle.entries;
+        hideKeyboard();List<Crossword.Entry> options=game.puzzle.entries;
         String[] titles=new String[options.size()];for(int i=0;i<titles.length;i++){Crossword.Entry e=options.get(i);titles[i]=e.label()+" ("+e.length+") · "+e.clue;}
         new AlertDialog.Builder(this).setTitle("Todas as pistas").setItems(titles,(d,w)->{
-            entry=options.get(w);row=entry.row;col=entry.col;status.setText("");refresh();scrollToCell();
+            entry=options.get(w);row=entry.row;col=entry.col;refresh();focusCell();
         }).setNegativeButton("Voltar",null).show();
     }
     private void alternate(){
         List<Crossword.Entry> es=game.puzzle.at(row,col);for(Crossword.Entry e:es)if(e!=entry){entry=e;refresh();return;}
-        status.setText("Nesta casa, só há uma direção.");
+        say("Nesta casa, só há uma direção.");
     }
-    private void insert(){
-        boolean wasComplete=game.complete();int i=game.index(entry,row,col);
-        int next=game.put(entry,i,input.getText().toString());
-        if(next<0){status.setText("Digite de 1 a "+(entry.length-i)+" letras que caibam nesta palavra.");return;}
-        row=entry.r(next);col=entry.c(next);input.setText("");save();refresh();scrollToCell();
-        status.setText("Letras registradas.");hideKeyboard();
-        if(!wasComplete&&game.complete())new AlertDialog.Builder(this).setTitle("Miau! Você conseguiu!")
-            .setMessage("Todas as palavras estão corretas. Seu progresso foi salvo.").setPositiveButton("Continuar jogando",null)
-            .setNegativeButton("Escolher outro jogo",(d,w)->home()).show();
+    private void typeAt(int r,int c,String text){
+        if(game==null)return;if(row!=r||col!=c)select(r,c,false);
+        boolean wasComplete=game.complete();String previous=game.encode();int i=game.index(entry,row,col);
+        int next=game.put(entry,i,text);
+        if(next<0){refresh();say("Digite apenas letras que caibam nesta palavra.");return;}
+        row=entry.r(next);col=entry.c(next);if(!game.encode().equals(previous))save();focusCell();checkComplete(wasComplete);
+    }
+    private void eraseAt(int r,int c){
+        if(game==null)return;if(row!=r||col!=c)select(r,c,false);
+        int prev=game.backspace(entry,game.index(entry,row,col));if(prev<0)return;
+        row=entry.r(prev);col=entry.c(prev);save();focusCell();
+    }
+    private void checkComplete(boolean wasComplete){
+        if(!wasComplete&&game.complete()){
+            hideKeyboard();new AlertDialog.Builder(this).setTitle("Miau! Você conseguiu!")
+              .setMessage("Todas as palavras estão corretas. Seu progresso foi salvo.")
+              .setPositiveButton("Continuar jogando",null).setNegativeButton("Escolher outro jogo",(d,w)->home()).show();
+        }
+    }
+    private void chooseHint(){
+        hideKeyboard();
+        new AlertDialog.Builder(this).setTitle("Dicas · "+game.points()+" pontos virtuais")
+            .setItems(new String[]{"Revelar letra (1 ponto)","Revelar palavra (3 pontos)"},(d,w)->confirmHint(w==1))
+            .setNegativeButton("Cancelar",null).show();
+    }
+    private void confirmHint(boolean wholeWord){
+        int cost=wholeWord?Crossword.WORD_COST:Crossword.LETTER_COST;
+        if(game.points()<cost){say("Você tem "+game.points()+" pontos; esta dica custa "+cost+".");return;}
+        new AlertDialog.Builder(this).setTitle(wholeWord?"Revelar palavra?":"Revelar letra?")
+            .setMessage("Usar "+cost+" "+(cost==1?"ponto virtual":"pontos virtuais")+" desta fase? Nenhum pagamento real.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Revelar",(d,w)->{
+                boolean before=game.complete();boolean revealed=wholeWord?game.revealWord(entry):game.revealLetter(row,col);
+                if(revealed){save();refresh();checkComplete(before);}else say("Já está correta; nenhum ponto foi usado.");
+            }).show();
+    }
+    private void moreOptions(){
+        hideKeyboard();new AlertDialog.Builder(this).setTitle("Opções do jogo")
+            .setItems(new String[]{"Alternar horizontal / vertical","Apagar ou voltar uma casa","Verificar preenchimento","Reiniciar este jogo"},(d,w)->{
+                if(w==0)alternate();else if(w==1)eraseAt(row,col);else if(w==2)check();else confirmReset();
+            }).setNegativeButton("Voltar",null).show();
     }
     private void check(){
         String msg=game.complete()?"Tudo correto!":game.errors()==0?(game.puzzle.count-game.filled())+" casas vazias. Nenhuma letra preenchida está incorreta.":game.errors()+" letras precisam de revisão. Nenhuma resposta foi revelada.";
-        status.setText(msg);new AlertDialog.Builder(this).setTitle("Resultado da conferência").setMessage(msg).setPositiveButton("Continuar",null).show();
+        new AlertDialog.Builder(this).setTitle("Resultado da conferência").setMessage(msg).setPositiveButton("Continuar",null).show();
     }
     private void confirmReset(){
-        new AlertDialog.Builder(this).setTitle("Reiniciar "+game.puzzle.title+"?").setMessage("Apaga apenas as letras deste jogo. Os outros tabuleiros permanecem salvos.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,w)->{game.reset();input.setText("");entry=game.puzzle.entries.get(0);row=entry.row;col=entry.col;save();refresh();scrollToCell();status.setText("Jogo reiniciado.");}).show();
+        new AlertDialog.Builder(this).setTitle("Reiniciar "+game.puzzle.title+"?").setMessage("Apaga apenas as letras deste jogo e restaura seus 10 pontos virtuais. Os outros tabuleiros permanecem salvos.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,w)->{game.reset();entry=game.puzzle.entries.get(0);row=entry.row;col=entry.col;save();refresh();scrollToCell();say("Jogo reiniciado.");}).show();
     }
+    private void say(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
     private void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
 }
 
