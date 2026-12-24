@@ -1,3 +1,9 @@
+# 0.1.6
+
+- Cabeçalho Miau Cruzadas com gatinho, engrenagem de Ajustes e saldo em uma linha, sem textos introdutórios.
+- Fases numeradas de 1 a 18, com ✓ rosa para concluídas; preserva o progresso e os IDs internos.
+- Ao concluir uma fase, a onda de estrelinhas continua e a mensagem de parabéns oferece Próxima fase ou Voltar às fases. Na última fase, apenas Voltar.
+
 # 0.1.5
 
 - Nove novas fases de conhecimentos gerais: 18 tabuleiros e 142 pistas originais no total.

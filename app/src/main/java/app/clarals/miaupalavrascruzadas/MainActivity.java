@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
     private android.animation.ValueAnimator completionAnimator;
     private LinearLayout completionRoot;
     private View completionOverlay;
-    private Runnable completionDismiss;
+    private AlertDialog completionDialog;
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -97,9 +97,21 @@ public final class MainActivity extends Activity {
         root=vertical();root.setPadding(dp(12),dp(12),dp(12),dp(24));
         screen.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(screen);
     }
-    private void header(String title,String detail){
-        LinearLayout p=panel();TextView h=label(title,25,ink,true);if(Build.VERSION.SDK_INT>=28)h.setAccessibilityHeading(true);
-        stack(p,h,0);stack(p,label(detail,15,muted,false),GAP);stack(root,p,0);
+    private void homeHeader(){
+        LinearLayout p=panel();
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label("",18,ink,true);
+        SpannableString logo=new SpannableString("MIAU\u00a0\uFFFC CRUZADAS");
+        android.graphics.drawable.Drawable cat=getDrawable(R.drawable.miau_header_cat);
+        cat.setBounds(0,0,dp(35),dp(30));
+        int position=logo.toString().indexOf('\uFFFC');
+        logo.setSpan(new android.text.style.ImageSpan(cat,android.text.style.ImageSpan.ALIGN_BOTTOM),position,position+1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        title.setText(logo);title.setContentDescription("Miau Cruzadas");
+        if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+        LinearLayout.LayoutParams textParams=new LinearLayout.LayoutParams(0,-2,1f);
+        textParams.rightMargin=dp(GAP);row.addView(title,textParams);
+        row.addView(icon("⚙︎","Ajustes",this::settings),new LinearLayout.LayoutParams(dp(TOUCH),dp(TOUCH)));
+        stack(p,row,0);stack(root,p,0);
     }
     private String saved(Crossword.Puzzle p){return prefs.getString("puzzle:"+p.id,null);}
     private void loadEconomy(){
@@ -129,18 +141,24 @@ public final class MainActivity extends Activity {
     private void home(){
         clearCompletionCelebration();
         game=null;entry=null;prefs.edit().remove("active").apply();layout();
-        header("Miau Cruzadas","Uma pausa gostosa para exercitar o vocabulário. Jogue sem internet e retome quando quiser.");
-        stack(root,label("Saldo: "+economy.balance()+" pontos · +1 por palavra certa sem dica",16,accent,true),GAP);
+        homeHeader();
+        stack(root,label("Saldo: "+economy.balance()+" pontos",16,accent,true),GAP);
         for(String level:new String[]{"Fácil","Médio","Difícil"}){
             LinearLayout p=panel();TextView title=label(level,21,accent,true);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);stack(p,title,0);
-            for(Crossword.Puzzle puzzle:Crossword.PUZZLES)if(puzzle.level.equals(level)){
+            for(Crossword.Puzzle puzzle:Crossword.PHASES)if(puzzle.level.equals(level)){
                 Crossword.Game g=loadGame(puzzle);
-                String note=g.complete()?"Concluído":g.filled()==0?"Começar":g.filled()+"/"+puzzle.count+" casas preenchidas";
-                stack(p,button(puzzle.title+" · "+note,()->open(puzzle),false),GAP);
+                String name=Crossword.phaseLabel(puzzle);
+                Button phase=button(name,()->open(puzzle),false);
+                if(g.complete()){
+                    SpannableString text=new SpannableString(name+"  ✓");
+                    text.setSpan(new android.text.style.ForegroundColorSpan(accent),text.length()-1,text.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    phase.setText(text);
+                }
+                phase.setContentDescription(g.complete()?name+", concluída":name);
+                stack(p,phase,GAP);
             }
             stack(root,p,GROUP);
         }
-        stack(root,button("Ajustes",this::settings,false),GROUP);
         stack(root,button("Sobre e privacidade",this::about,false),GROUP);
         TextView credit=label("Desenvolvido por: Clara Cavalcante",14,muted,false);credit.setGravity(Gravity.CENTER);
         stack(root,credit,GROUP);
@@ -162,7 +180,7 @@ public final class MainActivity extends Activity {
         int index=game.firstInputIndex(entry,skipFilledCrossings());row=entry.r(index);col=entry.c(index);
     }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.5.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. O saldo é compartilhado entre as fases e começa em zero. Ganhe 1 ponto por palavra certa sem dica, uma vez por palavra. Revelar uma letra custa 3; revelar uma palavra custa 6. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.6.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. O saldo é compartilhado entre as fases e começa em zero. Ganhe 1 ponto por palavra certa sem dica, uma vez por palavra. Revelar uma letra custa 3; revelar uma palavra custa 6. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
@@ -498,7 +516,7 @@ public final class MainActivity extends Activity {
             direction.setText(entry.label()+" · "+entry.length+" letras · "+game.points()+" pts");
             String clueText=entry.clue;
             if(!clue.getText().toString().equals(clueText)){clue.setText(clueText);clueScroll.scrollTo(0,0);}
-            String title=game.complete()?"Concluído!":p.title+" "+game.filled()+"/"+p.count;gameTitle.setText(title);gameTitle.setContentDescription(p.title+", "+game.filled()+" de "+p.count+" casas");
+            String title=Crossword.phaseLabel(p)+(game.complete()?" · ✓":" "+game.filled()+"/"+p.count);gameTitle.setText(title);gameTitle.setContentDescription(Crossword.phaseLabel(p)+(game.complete()?", concluída":", "+game.filled()+" de "+p.count+" casas"));
             hintButton.setContentDescription("Dicas, "+game.points()+" pontos virtuais disponíveis");
         }finally{updatingCells=false;}
     }
@@ -558,13 +576,15 @@ public final class MainActivity extends Activity {
             completionAnimator.cancel();completionAnimator=null;
         }
         if(completionRoot!=null){
-            if(completionDismiss!=null)completionRoot.removeCallbacks(completionDismiss);
             if(completionOverlay!=null)completionRoot.getOverlay().remove(completionOverlay);
         }
-        completionRoot=null;completionOverlay=null;completionDismiss=null;
+        completionRoot=null;completionOverlay=null;
+        if(completionDialog!=null){
+            AlertDialog dialog=completionDialog;completionDialog=null;dialog.dismiss();
+        }
     }
     private boolean celebrationCurrent(LinearLayout owner,Crossword.Game completed){
-        return root==owner&&owner.isAttachedToWindow()&&game==completed&&completed.complete();
+        return !isFinishing()&&!isDestroyed()&&root==owner&&owner.isAttachedToWindow()&&game==completed&&completed.complete();
     }
     private void celebrateCompletion(){
         clearCompletionCelebration();
@@ -573,7 +593,7 @@ public final class MainActivity extends Activity {
         final Crossword.Game completed=game;
         if(!celebrationCurrent(owner,completed)||viewport==null)return;
         if(!android.animation.ValueAnimator.areAnimatorsEnabled()){
-            showCompletionBubble(owner,viewport,completed);return;
+            showCompletionBubble(owner,completed);return;
         }
         final CompletionStars stars=new CompletionStars(viewport);
         completionRoot=owner;completionOverlay=stars;
@@ -591,28 +611,37 @@ public final class MainActivity extends Activity {
                 if(completionAnimator!=animator)return;
                 completionAnimator=null;
                 clearCompletionCelebration();
-                if(celebrationCurrent(owner,completed))showCompletionBubble(owner,viewport,completed);
+                if(celebrationCurrent(owner,completed))showCompletionBubble(owner,completed);
             }
         });
         animator.start();
     }
-    private void showCompletionBubble(LinearLayout owner,ScrollView viewport,Crossword.Game completed){
+    private void showCompletionBubble(LinearLayout owner,Crossword.Game completed){
         if(!celebrationCurrent(owner,completed))return;
         final String message="Parabéns! Você acertou tudo!";
-        TextView bubble=label(message,18,ink,true);
-        bubble.setGravity(Gravity.CENTER);bubble.setPadding(dp(16),dp(12),dp(16),dp(12));
-        bubble.setBackground(shape(card,accent,20));bubble.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        bubble.setClickable(false);bubble.setFocusable(false);
-        int width=Math.min(dp(300),Math.max(1,owner.getWidth()-dp(24)));
-        bubble.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(Math.max(1,owner.getHeight()-dp(24)),View.MeasureSpec.AT_MOST));
-        int height=bubble.getMeasuredHeight(),left=(owner.getWidth()-width)/2;
-        int top=Math.max(0,Math.min(viewport.getTop()+(viewport.getHeight()-height)/2,owner.getHeight()-height));
-        completionRoot=owner;completionOverlay=bubble;
-        owner.getOverlay().add(bubble);bubble.layout(left,top,left+width,top+height);
-        owner.announceForAccessibility(message);
-        completionDismiss=()->{if(completionOverlay==bubble)clearCompletionCelebration();};
-        owner.postDelayed(completionDismiss,2400);
+        final Crossword.Puzzle next=Crossword.nextPhase(completed.puzzle);
+        LinearLayout content=panel();
+        TextView title=label(message,22,ink,true);title.setGravity(Gravity.CENTER);
+        if(Build.VERSION.SDK_INT>=28){title.setAccessibilityHeading(true);content.setAccessibilityPaneTitle(message);}
+        stack(content,title,0);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);
+        scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
+        if(next!=null)stack(content,button("Próxima fase",()->{
+            if(completionDialog!=dialog||!celebrationCurrent(owner,completed))return;
+            completionDialog=null;dialog.dismiss();open(next);
+        },true),GROUP);
+        stack(content,button("Voltar às fases",()->{
+            if(completionDialog!=dialog||!celebrationCurrent(owner,completed))return;
+            completionDialog=null;dialog.dismiss();home();
+        },next==null),GAP);
+        dialog.setOnDismissListener(d->{if(completionDialog==dialog)completionDialog=null;});
+        dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);
+        completionDialog=dialog;dialog.show();
+        if(dialog.getWindow()!=null){
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            dialog.getWindow().setTitle(message);
+        }
     }
     private final class CompletionStars extends View {
         private final ScrollView viewport;
@@ -696,7 +725,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Resultado da conferência").setMessage(msg).setPositiveButton("Continuar",null).show();
     }
     private void confirmReset(){
-        new AlertDialog.Builder(this).setTitle("Reiniciar "+game.puzzle.title+"?").setMessage("Apaga apenas as letras deste jogo. O saldo, os prêmios já obtidos e as dicas usadas permanecem; outros tabuleiros continuam salvos.")
+        new AlertDialog.Builder(this).setTitle("Reiniciar "+Crossword.phaseLabel(game.puzzle)+"?").setMessage("Apaga apenas as letras deste jogo. O saldo, os prêmios já obtidos e as dicas usadas permanecem; outros tabuleiros continuam salvos.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,w)->{clearCompletionCelebration();game.reset();entry=game.puzzle.entries.get(0);row=entry.row;col=entry.col;save();refresh();scrollToCell();say("Jogo reiniciado.");}).show();
     }
     private void say(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}

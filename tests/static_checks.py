@@ -51,9 +51,9 @@ for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()
     actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
     assert actual==sha,(name,actual)
-assert 'versionName \'0.1.5\'' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.1.6\'' in (root/'app/build.gradle').read_text()
 assert 'minSdk 26' in (root/'app/build.gradle').read_text()
-assert 'versionCode 6' in (root/'app/build.gradle').read_text()
+assert 'versionCode 7' in (root/'app/build.gradle').read_text()
 print('Static checks: manifest permissions, local data, no background/web, accessibility gates, XML, SDK typography hashes, identity OK.')
 
 
@@ -82,4 +82,13 @@ assert 'boardVertical.addView(board,new ScrollView.LayoutParams(-2,-2,Gravity.CE
 assert 'viewport.scrollTo(0,' in src and 'appliedSide=side' in src
 assert 'setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,letterSize)' in src
 
-assert all(x in src for x in ("ValueAnimator.areAnimatorsEnabled()","animator.setDuration(750)","owner.getOverlay().add(stars)","owner.getOverlay().add(bubble)","owner.announceForAccessibility(message)","canvas.clipRect(x0,y0,right,bottom)","completionAnimator.removeAllUpdateListeners()","clearCompletionCelebration();super.onStop()","clearCompletionCelebration();super.onDestroy()"))
+assert all(x in src for x in ("ValueAnimator.areAnimatorsEnabled()","animator.setDuration(750)","owner.getOverlay().add(stars)","new AlertDialog.Builder(this).setView(scroll).create()","Crossword.nextPhase(completed.puzzle)","content.setAccessibilityPaneTitle(message)","dialog.setOnDismissListener","dialog.setCanceledOnTouchOutside(false)","canvas.clipRect(x0,y0,right,bottom)","completionAnimator.removeAllUpdateListeners()","clearCompletionCelebration();super.onStop()","clearCompletionCelebration();super.onDestroy()"))
+
+assert "postDelayed(completionDismiss" not in src
+assert "Crossword.phaseLabel(puzzle)" in src and "ForegroundColorSpan(accent)" in src
+
+cat_header=ET.parse(main/'res/drawable/miau_header_cat.xml').getroot()
+assert cat_header.tag=='vector' and cat_header.attrib[android+'viewportWidth']=='140' and cat_header.attrib[android+'viewportHeight']=='120' and len(cat_header.findall('path'))==9
+assert 'homeHeader();' in src and 'new android.text.style.ImageSpan(cat' in src and 'icon("⚙︎","Ajustes",this::settings)' in src
+assert 'Uma pausa gostosa' not in src and '+1 por palavra certa sem dica' not in src
+assert 'stack(root,button("Ajustes",this::settings,false),GROUP)' not in src

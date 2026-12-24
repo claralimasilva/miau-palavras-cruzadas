@@ -82,6 +82,28 @@ new Puzzle("16","Conhecimentos gerais 7","Difícil",new String[]{"###TUNDRA##","
 new Puzzle("17","Conhecimentos gerais 8","Difícil",new String[]{"##BIVALVE#P","########Q#E","M#####K#U#L","U####PAPIRO","C###E#R#N#T","I#HIPISMO#A","L###I#T#C##","A###T###I##","G##NEBULOSA","E###T######","METRONOMO##"},new String[][]{{"HIPISMO","Conjunto de modalidades esportivas praticadas a cavalo"},{"EPITETO","Qualificativo usado para caracterizar pessoa ou coisa"},{"NEBULOSA","Nuvem interestelar de gás e poeira"},{"METRONOMO","Aparelho que marca o andamento musical em batidas regulares"},{"EQUINOCIO","Momento em que o Sol cruza o equador celeste"},{"BIVALVE","Molusco cuja concha se divide em duas valvas"},{"KARST","Grafia internacional de carste, relevo de rochas solúveis com cavernas e dolinas"},{"PAPIRO","Suporte de escrita obtido da haste de uma planta do Nilo"},{"MUCILAGEM","Substância viscosa produzida por algumas plantas"},{"PELOTA","Primeira palavra do nome do esporte basco de bola e frontão"}}),
 new Puzzle("18","Conhecimentos gerais 9","Difícil",new String[]{"E##PENTATLO","L######L###","I####S#V###","P#P##U#E###","T#EPISTOLA#","I#R##E#L#L#","CNIDARIO#U#","A#E##A###V#","##L##N###I#","#SINCOPA#A#","##O######O#"},new String[][]{{"SUSERANO","Senhor feudal que concedia um feudo a um vassalo"},{"CNIDARIO","Animal como água-viva, coral ou anêmona-do-mar"},{"PERIELIO","Ponto da órbita de um corpo em que ele está mais próximo do Sol"},{"SINCOPA","Deslocamento da acentuação musical para parte habitualmente fraca do tempo"},{"EPISTOLA","Carta em gênero literário ou doutrinário"},{"ALVEOLO","Pequena estrutura pulmonar em que ocorrem trocas gasosas"},{"ALUVIAO","Depósito de sedimentos transportados pela água corrente"},{"PENTATLO","Prova esportiva composta por cinco modalidades ou disciplinas"},{"ELIPTICA","Diz-se da órbita em forma de oval com dois focos"}})
     ));
+    // Display order is independent from the immutable persistence IDs.
+    // Existing phase numbers are stable; never renumber these IDs.
+    private static final List<String> PHASE_IDS=Collections.unmodifiableList(Arrays.asList(
+        "1","2","3","10","11","12","4","5","6","13","14","15","7","8","9","16","17","18"));
+    public static final List<Puzzle> PHASES=buildPhaseOrder();
+    private static List<Puzzle> buildPhaseOrder(){
+        List<Puzzle> result=new ArrayList<>();
+        for(String id:PHASE_IDS){
+            Puzzle match=null;for(Puzzle p:PUZZLES)if(p.id.equals(id)){match=p;break;}
+            if(match==null||result.contains(match))throw new IllegalArgumentException("Invalid phase ID "+id);
+            result.add(match);
+        }
+        if(result.size()!=PUZZLES.size())throw new IllegalArgumentException("Missing phase IDs");
+        return Collections.unmodifiableList(result);
+    }
+    public static int phaseNumber(Puzzle p){
+        int i=PHASES.indexOf(p);if(i<0)throw new IllegalArgumentException("Unknown phase");return i+1;
+    }
+    public static String phaseLabel(Puzzle p){return "Fase "+phaseNumber(p);}
+    public static Puzzle nextPhase(Puzzle p){
+        int n=phaseNumber(p);return n<PHASES.size()?PHASES.get(n):null;
+    }
     public static String normalize(String input){
         return Normalizer.normalize(input,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toUpperCase(Locale.ROOT).replaceAll("[^A-Z]","");
     }
@@ -297,6 +319,14 @@ new Puzzle("18","Conhecimentos gerais 9","Difícil",new String[]{"E##PENTATLO","
     /** Run on stock Java 21 with source-file mode, or javac + java. */
     public static void main(String[] args){
         check(PUZZLES.size()==18,"18 puzzles");
+        String[] visibleIds={"1","2","3","10","11","12","4","5","6","13","14","15","7","8","9","16","17","18"};
+        check(PHASES.size()==PUZZLES.size()&&new HashSet<>(PHASES).size()==PUZZLES.size(),"phase order contains each puzzle once");
+        for(int i=0;i<PHASES.size();i++){
+            Puzzle p=PHASES.get(i);
+            check(p.id.equals(visibleIds[i])&&phaseLabel(p).equals("Fase "+(i+1)),"stable display number and original puzzle ID");
+            check(p.level.equals(i<6?"Fácil":i<12?"Médio":"Difícil"),"visible difficulty order");
+            check(nextPhase(p)==(i+1<PHASES.size()?PHASES.get(i+1):null),"next visible phase or end");
+        }
         checkEconomy();
         check(normalize("ação, PÃO, maçã!").equals("ACAOPAOMACA"),"PT-BR normalization");
         InputEdits ime=new InputEdits();
