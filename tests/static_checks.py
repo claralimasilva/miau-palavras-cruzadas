@@ -50,9 +50,9 @@ for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()
     actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
     assert actual==sha,(name,actual)
-assert 'versionName \'0.1.2\'' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.1.3\'' in (root/'app/build.gradle').read_text()
 assert 'minSdk 26' in (root/'app/build.gradle').read_text()
-assert 'versionCode 3' in (root/'app/build.gradle').read_text()
+assert 'versionCode 4' in (root/'app/build.gradle').read_text()
 print('Static checks: manifest permissions, local data, no background/web, accessibility gates, XML, SDK typography hashes, identity OK.')
 
 
@@ -64,3 +64,10 @@ assert src.index('previous.settleForClueChange()')<src.index('entry=Crossword.ad
 assert 'previous.edits.retireForNavigation()' in src and '++connectionGeneration' in src
 assert 'restartInput(previous)' in src and 'retired&&previous==cells[row][col]' in src
 assert 'if(currentConnection==this)currentConnection=null' in src
+
+# Both wrap-content labels retain the full weighted space between equal arrows.
+assert 'direction.setGravity(Gravity.CENTER_HORIZONTAL)' in src
+assert 'clue.setGravity(Gravity.CENTER_HORIZONTAL)' in src
+assert 'clueBar.addView(clueScroll,new LinearLayout.LayoutParams(0,-2,1f))' in src
+assert 'addIcon(clueBar,previous,false)' in src and 'addIcon(clueBar,next,false)' in src
+assert 'stack(cluePanel,direction,0);stack(cluePanel,clue,0)' in src

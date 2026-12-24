@@ -113,7 +113,7 @@ public final class MainActivity extends Activity {
         stack(root,credit,GROUP);
     }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.2.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.3.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
@@ -140,8 +140,8 @@ public final class MainActivity extends Activity {
         addIcon(clueBar,previous,false);
         clueScroll=new ClueViewport();clueScroll.setFillViewport(false);
         LinearLayout cluePanel=vertical();cluePanel.setPadding(dp(4),dp(4),dp(4),dp(4));
-        direction=label("",13,accent,true);direction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        clue=label("",15,ink,false);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        direction=label("",13,accent,true);direction.setGravity(Gravity.CENTER_HORIZONTAL);direction.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        clue=label("",15,ink,false);clue.setGravity(Gravity.CENTER_HORIZONTAL);clue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stack(cluePanel,direction,0);stack(cluePanel,clue,0);
         clueScroll.addView(cluePanel,new ScrollView.LayoutParams(-1,-2));
         clueBar.addView(clueScroll,new LinearLayout.LayoutParams(0,-2,1f));

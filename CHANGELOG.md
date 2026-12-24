@@ -1,3 +1,7 @@
+# 0.1.3
+
+- Centralização da pista e dos dados da palavra entre as duas setas, tanto com o teclado aberto quanto fechado.
+
 # 0.1.2
 
 - Pista compacta acima do tabuleiro, que se move para cima do teclado durante a digitação.
