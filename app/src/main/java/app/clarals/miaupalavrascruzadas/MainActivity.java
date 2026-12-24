@@ -22,9 +22,9 @@ public final class MainActivity extends Activity {
     private boolean imeOpen;
     private int normalGameHeight,lastGameHeight;
     private ScrollView screen,boardVertical,clueScroll;
-    private HorizontalScrollView boardScroll;
     private CellInput[][] cells;
     private FrameLayout[][] cellFrames;
+    private TextView[][] cellNumbers;
     private TextView clue,direction,gameTitle;
     private Button hintButton;
     private Crossword.Game game;
@@ -113,7 +113,7 @@ public final class MainActivity extends Activity {
         stack(root,credit,GROUP);
     }
     private void about(){
-        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.3.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
+        new AlertDialog.Builder(this).setTitle("Sobre o Miau").setMessage("Versão 0.1.4.\nJogo offline, sem conta, anúncios ou rastreadores. O progresso e os pontos de dicas ficam no aparelho. Desinstalar ou limpar os dados remove o progresso. Nenhum dado é enviado.\n\nDigite nas casas; a letra passa para a seguinte. Acentos e cedilha são normalizados. As pistas estão em português. Cada fase começa com 10 pontos virtuais: letra custa 1, palavra custa 3. Sem compras.\n\nFontes Nunito e Quicksand (SIL Open Font License 1.1).\nDesenvolvido por: Clara Cavalcante")
             .setPositiveButton("Fechar",null).show();
     }
     private void open(Crossword.Puzzle p){
@@ -233,34 +233,83 @@ public final class MainActivity extends Activity {
     private void addIcon(LinearLayout rowLayout,Button b,boolean gap){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(TOUCH),dp(TOUCH));if(gap)p.leftMargin=dp(GAP);rowLayout.addView(b,p);
     }
+    private final class BoardViewport extends ScrollView {
+        private int appliedSide;
+        BoardViewport(){super(MainActivity.this);}
+        @Override protected void onMeasure(int width,int height){
+            // The parent gives us the actual available width and weighted
+            // height between toolbar and clue, including IME/window resizing.
+            int availableWidth=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
+            int availableHeight=MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED?0:
+                MeasureSpec.getSize(height)-getPaddingTop()-getPaddingBottom();
+            if(availableWidth>0&&game!=null){
+                int side=Crossword.fitCell(availableWidth,availableHeight,game.puzzle.size,
+                    dp(1),dp(1),dp(Crossword.cellDp(fontScale())));
+                if(side!=appliedSide){
+                    appliedSide=side;cellSide=side;cellPitch=side+dp(1);
+                    resizeCells(side);
+                }
+            }
+            super.onMeasure(width,height);
+        }
+        @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
+            super.onSizeChanged(w,h,oldw,oldh);
+            if(w!=oldw||h!=oldh)scrollToCell();
+        }
+    }
+    private void resizeCells(int side){
+        final int numberHeight=Math.max(1,Math.round(side*.34f));
+        float numberSize=Math.min(android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,10,getResources().getDisplayMetrics()),side*.22f);
+        float letterSize=Math.min(android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,19,getResources().getDisplayMetrics()),side*.46f);
+        for(int r=0;r<cellFrames.length;r++)for(int c=0;c<cellFrames[r].length;c++){
+            FrameLayout frame=cellFrames[r][c];
+            // Resize existing views in place. Their editable buffers, focus and
+            // input connections remain untouched across viewport changes.
+            ViewGroup.LayoutParams lp=frame.getLayoutParams();
+            lp.width=side;lp.height=side;
+            if(cells[r][c]!=null){
+                cells[r][c].setPadding(0,numberHeight,0,0);
+                cells[r][c].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,letterSize);
+            }
+            TextView number=cellNumbers[r][c];
+            if(number!=null){
+                number.getLayoutParams().height=numberHeight;
+                number.setPadding(Math.min(dp(3),Math.round(side*.08f)),Math.min(dp(2),Math.round(side*.03f)),0,0);
+                number.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,numberSize);
+            }
+        }
+    }
     private void buildBoard(Crossword.Puzzle p){
         cells=new CellInput[p.size][p.size];cellFrames=new FrameLayout[p.size][p.size];
-        cellSide=dp(Crossword.cellDp(fontScale()));cellPitch=cellSide+dp(1);
-        boardVertical=new ScrollView(this);boardVertical.setFillViewport(false);boardVertical.setVerticalScrollBarEnabled(true);
-        boardScroll=new HorizontalScrollView(this);boardScroll.setFillViewport(false);boardScroll.setHorizontalScrollBarEnabled(true);
+        cellNumbers=new TextView[p.size][p.size];
+        cellSide=dp(1);cellPitch=cellSide+dp(1);
+        boardVertical=new BoardViewport();boardVertical.setFillViewport(false);boardVertical.setVerticalScrollBarEnabled(true);
+        boardVertical.setHorizontalScrollBarEnabled(false);boardVertical.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         LinearLayout board=vertical();board.setPadding(dp(1),dp(1),dp(1),dp(1));board.setBackgroundColor(border);
         for(int r=0;r<p.size;r++){
             LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);
             for(int c=0;c<p.size;c++){
-                FrameLayout frame=new FrameLayout(this);
+                FrameLayout frame=new FrameLayout(this);cellFrames[r][c]=frame;
                 if(p.open(r,c)){
                     CellInput cell=new CellInput(r,c);
                     frame.addView(cell,new FrameLayout.LayoutParams(-1,-1));
-                    // Number and editable letter occupy different vertical
-                    // regions; never use newline/spans in the glyph widget.
+                    // Number and editable letter occupy separate regions.
                     int num=p.numberAt(r,c);
                     if(num>0){
                         TextView number=label(String.valueOf(num),10,muted,false);number.setIncludeFontPadding(false);number.setGravity(Gravity.TOP|Gravity.START);
-                        number.setPadding(dp(3),dp(2),0,0);number.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                        FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(-1,dp(15f*Math.max(1f,fontScale())),Gravity.TOP|Gravity.START);frame.addView(number,np);
+                        number.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(-1,1,Gravity.TOP|Gravity.START);
+                        frame.addView(number,np);cellNumbers[r][c]=number;
                     }
-                    cells[r][c]=cell;cellFrames[r][c]=frame;
+                    cells[r][c]=cell;
                 }else{frame.setBackgroundColor(block);frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(cellSide,cellSide);lp.setMargins(0,0,dp(1),dp(1));line.addView(frame,lp);
             }
             board.addView(line,new LinearLayout.LayoutParams(-2,-2));
         }
-        boardScroll.addView(board,new HorizontalScrollView.LayoutParams(-2,-2));boardVertical.addView(boardScroll,new ScrollView.LayoutParams(-1,-2));
+        boardVertical.addView(board,new ScrollView.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL));
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1f);bp.topMargin=dp(GAP);root.addView(boardVertical,bp);
     }
     private final class CellInput extends EditText {
@@ -410,11 +459,14 @@ public final class MainActivity extends Activity {
         row=r;col=c;refresh();
     }
     private void scrollToCell(){
-        if(game==null||boardScroll==null||boardVertical==null)return;
-        boardScroll.post(()->{if(game==null)return;int x=col*cellPitch,visible=boardScroll.getWidth(),offset=boardScroll.getScrollX();
-            if(x<offset||x+cellSide>offset+visible)boardScroll.scrollTo(Math.max(0,x-(visible-cellSide)/2),0);});
-        boardVertical.post(()->{if(game==null)return;int y=row*cellPitch,visible=boardVertical.getHeight(),offset=boardVertical.getScrollY();
-            if(y<offset||y+cellSide>offset+visible)boardVertical.scrollTo(0,Math.max(0,y-(visible-cellSide)/2));});
+        if(game==null||boardVertical==null)return;
+        final ScrollView viewport=boardVertical;
+        viewport.post(()->{
+            if(game==null||boardVertical!=viewport)return;
+            int y=dp(1)+row*cellPitch,visible=viewport.getHeight(),offset=viewport.getScrollY();
+            if(y<offset||y+cellSide>offset+visible)
+                viewport.scrollTo(0,Math.max(0,y-(visible-cellSide)/2));
+        });
     }
     private void focusCell(){
         if(game==null)return;

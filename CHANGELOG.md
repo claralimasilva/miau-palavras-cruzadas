@@ -1,3 +1,7 @@
+# 0.1.4
+
+- Tabuleiro inteiro na largura da tela, com casas quadradas e rolagem apenas vertical quando o teclado ou a quantidade de casas reduz o espaço disponível.
+
 # 0.1.3
 
 - Centralização da pista e dos dados da palavra entre as duas setas, tanto com o teclado aberto quanto fechado.

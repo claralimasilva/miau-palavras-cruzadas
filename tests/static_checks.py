@@ -50,9 +50,9 @@ for name,sha in fonts.items():
     data=(main/'assets/fonts'/name).read_bytes()
     actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
     assert actual==sha,(name,actual)
-assert 'versionName \'0.1.3\'' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.1.4\'' in (root/'app/build.gradle').read_text()
 assert 'minSdk 26' in (root/'app/build.gradle').read_text()
-assert 'versionCode 4' in (root/'app/build.gradle').read_text()
+assert 'versionCode 5' in (root/'app/build.gradle').read_text()
 print('Static checks: manifest permissions, local data, no background/web, accessibility gates, XML, SDK typography hashes, identity OK.')
 
 
@@ -71,3 +71,12 @@ assert 'clue.setGravity(Gravity.CENTER_HORIZONTAL)' in src
 assert 'clueBar.addView(clueScroll,new LinearLayout.LayoutParams(0,-2,1f))' in src
 assert 'addIcon(clueBar,previous,false)' in src and 'addIcon(clueBar,next,false)' in src
 assert 'stack(cluePanel,direction,0);stack(cluePanel,clue,0)' in src
+
+# Measured board width, no horizontal scrolling; resize existing editor instances.
+assert 'HorizontalScrollView' not in src and 'boardScroll' not in src
+assert 'int availableWidth=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight()' in src
+assert 'Crossword.fitCell(availableWidth,availableHeight,game.puzzle.size' in src
+assert 'lp.width=side;lp.height=side;' in src
+assert 'boardVertical.addView(board,new ScrollView.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL))' in src
+assert 'viewport.scrollTo(0,' in src and 'appliedSide=side' in src
+assert 'setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,letterSize)' in src

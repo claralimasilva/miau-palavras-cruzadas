@@ -105,8 +105,17 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
         }
     }
     public static final int START_POINTS=10, LETTER_COST=1, WORD_COST=3;
-    // Large fonts increase cell dimensions, not text overlap.
+    // Preferred readable size, constrained by the board viewport below.
     public static int cellDp(float fontScale){return Math.round(Math.max(48f,Math.min(144f,48f*fontScale)));}
+    // Pixel geometry: n square cells, one gutter after each cell and
+    // padding on both sides. Width is authoritative; height may reduce a
+    // roomy board only as far as the preferred size (or width limit).
+    public static int fitCell(int width,int height,int size,int gap,int padding,int preferred){
+        int allowance=2*padding+size*gap;
+        int widthCell=Math.max(1,(width-allowance)/size);
+        int heightCell=height>0?Math.max(1,(height-allowance)/size):widthCell;
+        return Math.min(widthCell,Math.max(Math.min(widthCell,preferred),heightCell));
+    }
     public static int clueDp(int availableHeightDp,float fontScale){
         return Math.max(48,Math.min(Math.round(112f*Math.max(1f,fontScale)),Math.max(48,availableHeightDp/3)));
     }
@@ -227,6 +236,28 @@ new Puzzle("9","Geografia","Difícil",new String[]{"####DELTA##","#######A###","
         }
         check(legacyImeVisible(700,400,80)&&!legacyImeVisible(700,680,80),"legacy IME threshold");
         check(hideToolbarForIme(true,180)&&!hideToolbarForIme(false,180)&&!hideToolbarForIme(true,300),"compact keyboard only");
+        // Actual measured container widths after outer padding, in dp at 1x.
+        for(int width:new int[]{304,344,396,624,784}){
+            for(int n:new int[]{7,9,11,15}){
+                int byWidth=fitCell(width,0,n,1,1,48);
+                check(n*(byWidth+1)+2<=width,"all columns fit with padding/gutters");
+                check(n*(byWidth+2)+2>width,"no arbitrary width inset");
+                for(int height:new int[]{100,180,300,610,900}){
+                    for(int preferred:new int[]{48,96}){
+                        int side=fitCell(width,height,n,1,1,preferred);
+                        check(side<=byWidth&&side>=Math.min(byWidth,preferred),"height never forces below legible width limit");
+                        check(n*(side+1)+2<=width,"no side clip when keyboard resizes");
+                        if(height>=n*(Math.min(byWidth,preferred)+1)+2)
+                            check(n*(side+1)+2<=height,"fit both axes when readable");
+                        int lastCellEnd=1+(n-1)*(side+1)+side;
+                        check(lastCellEnd<=width-1,"last touchable cell within viewport");
+                    }
+                }
+            }
+        }
+        // Density rounding and a wider landscape container with a short IME viewport.
+        check(11*(fitCell(900,560,11,3,3,144)+3)+6<=900,"physical pixels");
+        check(fitCell(784,180,7,1,1,48)==48,"short landscape scrolls vertically");
         check(cellDp(1f)==48&&cellDp(2f)==96,"cell targets/text scale");
         check(clueDp(250,2f)==83&&250-48-83-24>=cellDp(1f),"keyboard viewport room");
         check(clueDp(180,1f)==60&&180-48-60-16>=48,"compact keyboard viewport");
